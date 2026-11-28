@@ -42,7 +42,7 @@ There’s also the option to append a predefined string after the symbol, in my 
     other notes.
   - Step to the previous or next entry with commands.
   - A month calendar in the sidebar: click a day to open (or create) its
-    entry; dots show how many symbols you logged.
+    entry; dots show how many symbols you logged, or how much you wrote.
 - **Sidebar** for quick inserting
   - A few totals at a glance, plus the symbols you've logged in today's note.
   - Your symbols as a list or a grid of emoji buttons. Tap one to insert it
@@ -88,7 +88,8 @@ buttons in settings, e.g. to back it up or edit it in bulk.
 
 ## Customizing your Symbol Atlas
 
-Go to Settings > Symbol Atlas. There you can:
+Go to Settings > Symbol Atlas. The settings are split into tabs: **Symbols**,
+**Sidebar & calendar**, **Journal** and **Stats page**. On the Symbols tab you can:
 - Add a new emoji + descriptor pair, with an optional subtitle.
 - Edit or delete existing entries.
 - Switch sort mode between "Recently used" and "Alphabetical".
@@ -97,7 +98,7 @@ Go to Settings > Symbol Atlas. There you can:
 
 ### Sourcing symbols from a note instead
 
-By default symbols are managed directly in the settings tab above. If you'd
+By default symbols are managed directly in the Symbols tab of the settings. If you'd
 rather maintain them as a list in a note you already keep (e.g. a "symbol
 legend" note), switch **Symbol source** to "Vault note" and configure:
 - **Source note** — start typing to search your vault, then pick a note.
@@ -190,16 +191,20 @@ Symbol Atlas → Journal → New entries:
   Templater commands (`<% %>`) inside the template are left for Templater.
 - **Confirm before creating**: ask before creating an entry from the
   calendar.
-- **Week starts on**: Monday or Sunday, for the calendar.
 
 Commands: "Open today's journal entry", "Open previous journal entry" and
 "Open next journal entry" (the last two while a journal entry is open).
 
 **The calendar** sits at the top of the sidebar (turn it off with Settings →
-Sidebar → Show calendar). Click a day to open its entry, creating it if
+Symbol Atlas → Sidebar & calendar → Show calendar, where you can also pick
+the day the week starts on). The dots under each day show either how many
+different symbols you logged, or how much you wrote: choose with **Calendar
+dots show**, and set **Words per dot** (one dot per that many words, up to
+five). Word counts leave out frontmatter, code blocks, comments and the
+symbols themselves. Click a day to open its entry, creating it if
 needed; Ctrl/Cmd-click opens it in a new tab, and hovering with Ctrl/Cmd
-shows a preview. Dots show how many symbols you logged that day (a hollow
-dot is an entry with none), and hovering lists them. The entry you're
+shows a preview. A hollow dot is an entry with nothing to count, and
+hovering a day lists its symbols and word count. The entry you're
 viewing is highlighted.
 
 An entry is a symbol followed by your suffix (e.g. `🧭:: tired but okay`).
@@ -230,6 +235,17 @@ re-reading every note.
 ## Version History
 
 Every version is on the [releases page](https://github.com/Tigertenzin/obsidian-symbol-atlas/releases).
+
+### [v1.5.1](https://github.com/Tigertenzin/obsidian-symbol-atlas/releases/tag/1.5.1): settings tabs and calendar dots
+
+- The settings are split into tabs: Symbols, Sidebar & calendar, Journal
+  and Stats page.
+- Calendar dots can show words written instead of symbols logged, with a
+  "Words per dot" setting. Hovering a day shows its word count.
+- The calendar, and the rest of the sidebar, now fit narrow sidebars
+  instead of running off the right edge.
+- Wider fields for folders, formats and the template, and the "New symbol"
+  row no longer gets squeezed.
 
 ### [v1.5.0](https://github.com/Tigertenzin/obsidian-symbol-atlas/releases/tag/1.5.0): journal entries and calendar
 

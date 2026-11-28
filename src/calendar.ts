@@ -62,7 +62,9 @@ export class JournalCalendar {
         const grid = el.createDiv({ cls: "symbol-atlas-cal-grid", attr: { role: "grid" } });
         const order = weekStartsMonday ? [0, 1, 2, 3, 4, 5, 6] : [6, 0, 1, 2, 3, 4, 5];
         for (const w of order) {
-            grid.createDiv({ cls: "symbol-atlas-cal-weekday", text: WEEKDAYS[w].slice(0, 3), attr: { "aria-hidden": "true" } });
+            const head = grid.createDiv({ cls: "symbol-atlas-cal-weekday", attr: { "aria-hidden": "true" } });
+            head.createSpan({ cls: "symbol-atlas-cal-weekday-long", text: WEEKDAYS[w].slice(0, 3) });
+            head.createSpan({ cls: "symbol-atlas-cal-weekday-short", text: WEEKDAYS[w].slice(0, 1) });
         }
 
         const first = `${this.month}-01`;
@@ -88,9 +90,13 @@ export class JournalCalendar {
         if (date === active) cell.addClass("is-active");
         if (hasEntry) cell.addClass("has-entry");
 
+        const words = stats.dayWords.get(date) ?? 0;
+        const { calendarDots, calendarWordsPerDot } = this.plugin.settings;
+        const count =
+            calendarDots === "words" ? Math.ceil(words / Math.max(1, calendarWordsPerDot)) : symbols.length;
         const dots = cell.createDiv({ cls: "symbol-atlas-cal-dots" });
-        if (hasEntry && symbols.length === 0) dots.createDiv({ cls: "symbol-atlas-cal-dot is-hollow" });
-        for (let i = 0; i < Math.min(symbols.length, MAX_DOTS); i++) dots.createDiv({ cls: "symbol-atlas-cal-dot" });
+        if (hasEntry && count === 0) dots.createDiv({ cls: "symbol-atlas-cal-dot is-hollow" });
+        for (let i = 0; i < Math.min(count, MAX_DOTS); i++) dots.createDiv({ cls: "symbol-atlas-cal-dot" });
 
         const [y, m] = date.split("-").map(Number);
         let label = `${WEEKDAYS[weekdayIndex(date)].slice(0, 3)}, ${MONTH_NAMES[m - 1].slice(0, 3)} ${day}, ${y}`;
@@ -98,6 +104,9 @@ export class JournalCalendar {
             label += `\n${symbols.map((k) => symbolForKey(this.plugin, k)?.emoji ?? k).join(" ")}`;
         } else if (hasEntry) {
             label += "\nNo symbols logged";
+        }
+        if (hasEntry) {
+            label += `\n${words.toLocaleString()} word${words === 1 ? "" : "s"}`;
         } else {
             label += "\nNo entry yet";
         }

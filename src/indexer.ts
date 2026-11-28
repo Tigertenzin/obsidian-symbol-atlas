@@ -1,15 +1,16 @@
 import { TFile } from "obsidian";
 import type SymbolAtlasPlugin from "../main";
-import { IndexedNote, TokenHit, extractTokens } from "./stats";
+import { IndexedNote, TokenHit, countWords, extractTokens } from "./stats";
 
-// 2: entry text includes continuation lines.
-const CACHE_VERSION = 2;
+// 2: entry text includes continuation lines. 3: word counts.
+const CACHE_VERSION = 3;
 const CACHE_FILE = "symbol-index.json";
 
 interface CachedNote {
     mtime: number;
     size: number;
     hits: TokenHit[];
+    words: number;
 }
 
 interface CacheFile {
@@ -42,7 +43,7 @@ export class SymbolIndex {
     }
 
     entries(): IndexedNote[] {
-        return [...this.notes].map(([path, n]) => ({ path, hits: n.hits }));
+        return [...this.notes].map(([path, n]) => ({ path, hits: n.hits, words: n.words }));
     }
 
     get indexedSuffix(): string {
@@ -122,6 +123,7 @@ export class SymbolIndex {
             mtime: file.stat.mtime,
             size: file.stat.size,
             hits: extractTokens(content, this.suffix),
+            words: countWords(content),
         });
     }
 

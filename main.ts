@@ -13,6 +13,7 @@ import {
     PluginSettingTab,
     Setting,
     TFile,
+    TextComponent,
     TFolder,
     WorkspaceLeaf,
     normalizePath,
@@ -38,6 +39,13 @@ import { SymbolAtlasStatsView, VIEW_TYPE_SYMBOL_STATS } from "./src/statsView";
 import { SidebarLayout, SymbolAtlasView, VIEW_TYPE_SYMBOL_ATLAS } from "./src/view";
 
 type SortMode = "recent" | "alpha";
+type SettingsTabId = "symbols" | "sidebar" | "journal" | "stats";
+const SETTINGS_TABS: [SettingsTabId, string][] = [
+    ["symbols", "Symbols"],
+    ["sidebar", "Sidebar & calendar"],
+    ["journal", "Journal"],
+    ["stats", "Stats page"],
+];
 type SymbolSource = "manual" | "note";
 
 interface SymbolAtlasSettings {
@@ -58,6 +66,8 @@ interface SymbolAtlasSettings {
     journalTemplate: string; // note used as the template for new entries; "" = empty note
     journalConfirmCreate: boolean; // ask before creating an entry from the calendar
     calendarWeekStart: "monday" | "sunday";
+    calendarDots: "symbols" | "words"; // what each calendar dot stands for
+    calendarWordsPerDot: number;
     sidebarCalendar: boolean; // month calendar at the top of the sidebar
     symbolStats: SymbolStatToggles;
     recentEntriesCount: number;
@@ -109,6 +119,8 @@ const DEFAULT_SETTINGS: SymbolAtlasSettings = {
     journalTemplate: "",
     journalConfirmCreate: true,
     calendarWeekStart: "monday",
+    calendarDots: "symbols",
+    calendarWordsPerDot: 250,
     sidebarCalendar: true,
     symbolStats: {
         inserted: true,
@@ -945,6 +957,7 @@ class FolderSuggest extends AbstractInputSuggest<TFolder> {
 class SymbolAtlasSettingTab extends PluginSettingTab {
     plugin: SymbolAtlasPlugin;
     private updateNewEntryPreview: (() => void) | null = null;
+    private activeTab: SettingsTabId = "symbols";
 
     constructor(app: App, plugin: SymbolAtlasPlugin) {
         super(app, plugin);
@@ -958,11 +971,50 @@ class SymbolAtlasSettingTab extends PluginSettingTab {
     hide(): void {}
 
     render(): void {
-        this.containerEl.empty();
-        const containerEl = this.containerEl;
+        const root = this.containerEl;
+        root.empty();
+        root.addClass("symbol-atlas-settings");
+        this.updateNewEntryPreview = null;
 
-        containerEl.createEl("h2", { text: "Symbol Atlas settings" });
+        const tabs = root.createDiv({ cls: "symbol-atlas-settings-tabs", attr: { role: "tablist" } });
+        for (const [id, label] of SETTINGS_TABS) {
+            const tab = tabs.createEl("button", {
+                cls: "symbol-atlas-settings-tab",
+                text: label,
+                attr: { role: "tab", "aria-selected": String(id === this.activeTab) },
+            });
+            if (id === this.activeTab) tab.addClass("is-active");
+            tab.addEventListener("click", () => {
+                if (this.activeTab === id) return;
+                this.activeTab = id;
+                this.render();
+            });
+        }
 
+        const containerEl = root.createDiv({ cls: "symbol-atlas-settings-panel", attr: { role: "tabpanel" } });
+        switch (this.activeTab) {
+            case "symbols":
+                this.renderSymbolSettings(containerEl);
+                break;
+            case "sidebar":
+                this.renderSidebarSettings(containerEl);
+                break;
+            case "journal":
+                this.renderJournalSettings(containerEl);
+                break;
+            case "stats":
+                this.renderStatToggles(containerEl);
+                break;
+        }
+    }
+
+    // Marks a text field that holds a path or format, so it's wide enough to read.
+    private wide(text: TextComponent) {
+        text.inputEl.addClass("symbol-atlas-wide-input");
+        return text;
+    }
+
+    private renderSymbolSettings(containerEl: HTMLElement) {
         new Setting(containerEl)
             .setName("Default sort mode")
             .setDesc("How the picker orders symbols when it opens.")
@@ -1033,13 +1085,14 @@ class SymbolAtlasSettingTab extends PluginSettingTab {
             );
 
         if (this.plugin.settings.symbolSource === "manual") {
-            containerEl.createEl("h3", { text: "Add a new symbol" });
+            new Setting(containerEl).setName("Add a new symbol").setHeading();
 
             let newEmoji = "";
             let newName = "";
             let newSubtitle = "";
 
             const addSetting = new Setting(containerEl)
+                .setClass("symbol-atlas-add-symbol")
                 .setName("New symbol")
                 .setDesc(
                     "Enter an emoji and a descriptive name (plus an optional subtitle), then click Add."
@@ -1089,13 +1142,13 @@ class SymbolAtlasSettingTab extends PluginSettingTab {
                     })
             );
         } else {
-            containerEl.createEl("h3", { text: "Note source" });
+            new Setting(containerEl).setName("Note source").setHeading();
 
             new Setting(containerEl)
                 .setName("Source note")
                 .setDesc("Start typing to search your vault for a note.")
                 .addText((text) => {
-                    text.setPlaceholder("e.g. 05 - Journal/Symbol Atlas.md");
+                    this.wide(text).setPlaceholder("e.g. 05 - Journal/Symbol Atlas.md");
                     text.setValue(this.plugin.settings.noteSourcePath);
                     new NoteSuggest(this.app, text.inputEl, async (file) => {
                         text.setValue(file.path);
@@ -1183,11 +1236,7 @@ class SymbolAtlasSettingTab extends PluginSettingTab {
                 );
         }
 
-        this.renderSidebarSettings(containerEl);
-        this.renderJournalSettings(containerEl);
-        this.renderStatToggles(containerEl);
-
-        containerEl.createEl("h3", { text: "Existing symbols" });
+        new Setting(containerEl).setName("Existing symbols").setHeading();
 
         const sorted = this.plugin.getSortedSymbols();
 
@@ -1246,7 +1295,7 @@ class SymbolAtlasSettingTab extends PluginSettingTab {
             }
         });
 
-        containerEl.createEl("h3", { text: "Import / export" });
+        new Setting(containerEl).setName("Import / export").setHeading();
 
         new Setting(containerEl)
             .setName("Export Symbol Atlas as JSON")
@@ -1319,9 +1368,9 @@ class SymbolAtlasSettingTab extends PluginSettingTab {
             );
         }
     }
+
     private renderSidebarSettings(containerEl: HTMLElement) {
         const { settings } = this.plugin;
-        containerEl.createEl("h3", { text: "Sidebar" });
         new Setting(containerEl)
             .setName("Layout")
             .setDesc("How symbols are shown in the sidebar when it opens. The grid/list button there switches it for the moment.")
@@ -1346,13 +1395,58 @@ class SymbolAtlasSettingTab extends PluginSettingTab {
             );
         new Setting(containerEl)
             .setName("Show calendar")
-            .setDesc("A month calendar at the top. Click a day to open its journal entry (or create it); dots show how many symbols you logged.")
+            .setDesc("A month calendar at the top. Click a day to open its journal entry (or create it).")
             .addToggle((t) =>
                 t.setValue(settings.sidebarCalendar).onChange(async (value) => {
                     settings.sidebarCalendar = value;
                     await this.plugin.saveSettings();
                 })
             );
+        new Setting(containerEl)
+            .setName("Week starts on")
+            .setDesc("The first column of the calendar.")
+            .addDropdown((d) =>
+                d
+                    .addOption("monday", "Monday")
+                    .addOption("sunday", "Sunday")
+                    .setValue(settings.calendarWeekStart)
+                    .onChange(async (value) => {
+                        settings.calendarWeekStart = value as "monday" | "sunday";
+                        await this.plugin.saveSettings();
+                    })
+            );
+        new Setting(containerEl)
+            .setName("Calendar dots show")
+            .setDesc("Up to five dots under each day. A hollow dot means the entry exists but has nothing to count.")
+            .addDropdown((d) =>
+                d
+                    .addOption("symbols", "Different symbols logged")
+                    .addOption("words", "Words written")
+                    .setValue(settings.calendarDots)
+                    .onChange(async (value) => {
+                        settings.calendarDots = value as "symbols" | "words";
+                        await this.plugin.saveSettings();
+                        this.render();
+                    })
+            );
+        if (settings.calendarDots === "words") {
+            new Setting(containerEl)
+                .setName("Words per dot")
+                .setDesc(
+                    `One dot for every ${settings.calendarWordsPerDot} words (or part of it), so five dots means ${4 * settings.calendarWordsPerDot + 1} words or more. Frontmatter, code blocks, comments and the symbols themselves aren't counted.`
+                )
+                .addText((text) => {
+                    text.inputEl.type = "number";
+                    text.inputEl.min = "1";
+                    text.setValue(String(settings.calendarWordsPerDot)).onChange(async (value) => {
+                        const n = Math.round(Number(value));
+                        if (!Number.isFinite(n) || n < 1) return;
+                        settings.calendarWordsPerDot = n;
+                        await this.plugin.saveSettings();
+                    });
+                    text.inputEl.addEventListener("blur", () => this.render());
+                });
+        }
         new Setting(containerEl)
             .setName("Show overview")
             .setDesc("A few totals at the top, plus what you've logged in today's daily note.")
@@ -1375,7 +1469,6 @@ class SymbolAtlasSettingTab extends PluginSettingTab {
 
     private renderJournalSettings(containerEl: HTMLElement) {
         const { settings } = this.plugin;
-        containerEl.createEl("h3", { text: "Journal" });
         containerEl.createEl("p", {
             cls: "setting-item-description",
             text:
@@ -1413,7 +1506,7 @@ class SymbolAtlasSettingTab extends PluginSettingTab {
             .setName("Daily notes folder")
             .setDesc("Where your daily notes are (subfolders included). Leave blank to look through the whole vault.")
             .addText((text) => {
-                text.setPlaceholder("e.g. 05 - Journal").setValue(settings.journalFolder);
+                this.wide(text).setPlaceholder("e.g. 05 - Journal").setValue(settings.journalFolder);
                 const save = async (value: string) => {
                     settings.journalFolder = value.trim().replace(/^\/+|\/+$/g, "");
                     await this.plugin.saveSettings();
@@ -1429,7 +1522,7 @@ class SymbolAtlasSettingTab extends PluginSettingTab {
         const formatSetting = new Setting(containerEl)
             .setName("Daily note filename format")
             .addText((text) =>
-                text
+                this.wide(text)
                     .setPlaceholder("YYYY-MM-DD")
                     .setValue(settings.journalDateFormat)
                     .onChange(async (value) => {
@@ -1468,7 +1561,7 @@ class SymbolAtlasSettingTab extends PluginSettingTab {
     // New entries: where they go, their template, and the calendar.
     private renderJournalCreation(containerEl: HTMLElement) {
         const { settings } = this.plugin;
-        containerEl.createEl("h4", { text: "New entries" });
+        new Setting(containerEl).setName("New entries").setHeading();
         containerEl.createEl("p", {
             cls: "setting-item-description",
             text:
@@ -1492,7 +1585,7 @@ class SymbolAtlasSettingTab extends PluginSettingTab {
             .setName("New entry folder")
             .setDesc("Where new entries are created. Leave blank to use the daily notes folder.")
             .addText((text) => {
-                text.setPlaceholder(settings.journalFolder || "Vault root").setValue(settings.journalNewFolder);
+                this.wide(text).setPlaceholder(settings.journalFolder || "Vault root").setValue(settings.journalNewFolder);
                 const save = async (value: string) => {
                     settings.journalNewFolder = value.trim().replace(/^\/+|\/+$/g, "");
                     await this.plugin.saveSettings();
@@ -1511,7 +1604,7 @@ class SymbolAtlasSettingTab extends PluginSettingTab {
         const templateSetting = new Setting(containerEl)
             .setName("Template")
             .addText((text) => {
-                text.setPlaceholder("e.g. Templates/Journal.md").setValue(settings.journalTemplate);
+                this.wide(text).setPlaceholder("e.g. Templates/Journal.md").setValue(settings.journalTemplate);
                 const save = async (value: string) => {
                     settings.journalTemplate = value.trim();
                     await this.plugin.saveSettings();
@@ -1545,19 +1638,6 @@ class SymbolAtlasSettingTab extends PluginSettingTab {
                 })
             );
 
-        new Setting(containerEl)
-            .setName("Week starts on")
-            .setDesc("For the sidebar calendar.")
-            .addDropdown((d) =>
-                d
-                    .addOption("monday", "Monday")
-                    .addOption("sunday", "Sunday")
-                    .setValue(settings.calendarWeekStart)
-                    .onChange(async (value) => {
-                        settings.calendarWeekStart = value as "monday" | "sunday";
-                        await this.plugin.saveSettings();
-                    })
-            );
     }
 
     private renderStatToggles(containerEl: HTMLElement) {
@@ -1573,7 +1653,7 @@ class SymbolAtlasSettingTab extends PluginSettingTab {
                     })
                 );
 
-        containerEl.createEl("h3", { text: "Stats page: each symbol" });
+        new Setting(containerEl).setName("Each symbol").setHeading();
         containerEl.createEl("p", {
             cls: "setting-item-description",
             text: 'The stats page opens from the sidebar\'s "Stats" button or the "Open Symbol Atlas stats" command.',
@@ -1596,7 +1676,7 @@ class SymbolAtlasSettingTab extends PluginSettingTab {
                 });
             });
 
-        containerEl.createEl("h3", { text: "Stats page: journal" });
+        new Setting(containerEl).setName("Journal").setHeading();
         const js = settings.journalStats;
         toggle(js, "overview", "Overview", "Totals at the top: symbols, entries, journal days, insertions.");
         toggle(js, "top", "Most logged / most inserted", "Your top symbols as small chips.");
@@ -1605,7 +1685,7 @@ class SymbolAtlasSettingTab extends PluginSettingTab {
         toggle(js, "coverage", "Coverage", "How many daily notes have symbols, and how many per day.");
         toggle(js, "together", "Often logged together", "Pairs of symbols that show up on the same days.");
 
-        containerEl.createEl("h3", { text: "Stats page: upkeep" });
+        new Setting(containerEl).setName("Upkeep").setHeading();
         const up = settings.upkeep;
         toggle(up, "untracked", "Untracked symbols", "Symbols logged in your notes that aren't in the atlas (typos, or new ones to add).");
         toggle(up, "dormant", "Dormant symbols", "Atlas symbols you haven't logged in a while.");
