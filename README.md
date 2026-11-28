@@ -52,6 +52,14 @@ There’s also the option to append a predefined string after the symbol, in my 
   - Dates come from your daily notes' file names, in whatever format you use
     (e.g. `Journal 2026-10-05 Mon`).
   - Every stat can be switched on or off in settings.
+- **Symbol explorer** for browsing your entries
+  - A grid of your symbols with entry counts: search, sort, and filter to
+    used or unused symbols.
+  - Pick one to see every entry for it, grouped by day and rendered like
+    the note itself (links, bold, etc.), or browse every symbol's entries
+    at once.
+  - Search inside entries ("every 🧭 entry mentioning *tired*").
+  - Jump to any entry in its note.
 - **Works on desktop, iPhone, and iPad.**
 
 ## Installing and updating
@@ -103,7 +111,7 @@ list" leaves your most-recently-synced symbols in place as an editable
 starting point.
 
 
-## Sidebar and stats page
+## Sidebar, stats page, and explorer
 
 **The sidebar** (map icon in the ribbon, or "Open Symbol Atlas sidebar") is
 for quick inserting. At the top it shows a few totals and what you've logged
@@ -132,6 +140,21 @@ Symbol Atlas stats" command) and has room for the details:
   pattern, and recent entries linking to their notes.
 
 Every section can be switched on or off in settings.
+
+**The symbol explorer** opens as a tab too ("Explore" in the sidebar, the
+telescope icon on a stats card, or the "Open Symbol explorer" command):
+- **Symbols** on one side: cards with each symbol's entry count and when it
+  was last logged (or icons only), with search, sort (most entries,
+  recently logged, A–Z, atlas order) and a used/unused filter.
+- **Entries** on the other: every entry for the selected symbol, or for all
+  symbols, newest day first. An entry is the text after the symbol plus any
+  plain lines that continue it, rendered as markdown. Click a date to open
+  that day's note, or the arrow to jump to the entry's line.
+- **Search entries** to narrow the list to text you remember; matches are
+  highlighted.
+- **Other notes**: tick it to include entries outside your daily notes.
+On wide panes the two sit side by side; on a phone the entries show below
+the symbols.
 
 **Set up your journal first.** Date-based stats come from your daily notes,
 so in Settings → Symbol Atlas → Journal, set:
@@ -171,6 +194,23 @@ re-reading every note.
 ## Version History
 
 Every version is on the [releases page](https://github.com/Tigertenzin/obsidian-symbol-atlas/releases).
+
+### [v1.4.0](https://github.com/Tigertenzin/obsidian-symbol-atlas/releases/tag/1.4.0): symbol explorer
+
+- **New symbol explorer**, opened from the sidebar's "Explore" button, the
+  telescope icon on a stats card, or the "Open Symbol explorer" command:
+  your symbols as cards (or icons) with entry counts on one side, and every
+  entry for the chosen symbol, or for all of them, on the other.
+  - Entries are grouped by day and rendered as markdown, with working links
+    and hover previews. Click a date or the arrow to jump to the entry in its
+    note.
+  - Search symbols, sort them (most entries, recently logged, A–Z, atlas
+    order), and filter to used or unused ones.
+  - Search inside entries; matches are highlighted.
+  - "Other notes" adds entries from notes that aren't daily notes.
+- An entry now includes plain lines that continue it below the symbol's
+  line. The index rebuilds once after updating to pick these up.
+- The sidebar's button is now two: "Stats" and "Explore".
 
 ### [v1.3.1](https://github.com/Tigertenzin/obsidian-symbol-atlas/releases/tag/1.3.1): stats page, journal stats, simpler sidebar
 

@@ -2,7 +2,8 @@ import { TFile } from "obsidian";
 import type SymbolAtlasPlugin from "../main";
 import { IndexedNote, TokenHit, extractTokens } from "./stats";
 
-const CACHE_VERSION = 1;
+// 2: entry text includes continuation lines.
+const CACHE_VERSION = 2;
 const CACHE_FILE = "symbol-index.json";
 
 interface CachedNote {

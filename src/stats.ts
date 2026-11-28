@@ -147,13 +147,20 @@ const EMOJI_RUN =
     /(?:\p{Extended_Pictographic}|\p{Regional_Indicator})(?:\p{Extended_Pictographic}|\p{Emoji_Modifier}|\p{Regional_Indicator}|‍|️|⃣)*/gu;
 const WORDISH = /^[\p{L}\p{N}_-]+$/u;
 const MARKUP_EDGES = /^[*_~=`"'([{<>]+|[*_~=`"')\]}>]+$/g;
-const MAX_ENTRY_TEXT = 200;
+const MAX_ENTRY_TEXT = 2000;
+const MAX_CONTINUATION_LINES = 30;
+// Lines that start something new rather than continuing an entry: list
+// items, headings, code fences, rules, block quotes and table rows.
+const BLOCK_START = /^\s*(?:[-*+]\s|\d+[.)]\s|#{1,6}\s|```|~~~|>|\||-{3,}\s*$|\*{3,}\s*$)/;
 
 export interface TokenHit {
     token: string; // symbolKey() of what was logged, e.g. "🧭"
     raw?: string; // as written, when that differs from token (e.g. "🌧️" vs "🌧")
     line: number; // 0-based
-    text: string; // what follows it on the line, e.g. "tired but okay"
+    // What follows it, e.g. "tired but okay": the rest of the line, plus any
+    // plain continuation lines below it (joined with "\n") when it's the
+    // last entry on its line.
+    text: string;
 }
 
 // Finds every logged symbol in a note. With a suffix like "::", an entry is
@@ -165,37 +172,65 @@ export function extractTokens(content: string, suffix: string): TokenHit[] {
     const hits: TokenHit[] = [];
     const sfx = suffix.trim();
     const lines = content.split(/\r?\n/);
-    lines.forEach((line, lineNo) => {
-        const found: { token: string; raw: string; start: number; end: number }[] = [];
-        if (sfx) {
-            let from = 0;
-            for (;;) {
-                const at = line.indexOf(sfx, from);
-                if (at === -1) break;
-                from = at + sfx.length;
-                let start = at;
-                while (start > 0 && !/\s/.test(line[start - 1])) start--;
-                const raw = line.slice(start, at).replace(MARKUP_EDGES, "").trim();
-                const token = symbolKey(raw);
-                if (!token || WORDISH.test(token)) continue;
-                found.push({ token, raw, start, end: at + sfx.length });
-            }
-        } else {
-            EMOJI_RUN.lastIndex = 0;
-            for (let m = EMOJI_RUN.exec(line); m; m = EMOJI_RUN.exec(line)) {
-                const token = symbolKey(m[0]);
-                if (token) found.push({ token, raw: m[0], start: m.index, end: m.index + m[0].length });
-            }
-        }
+    const perLine = lines.map((line) => findOnLine(line, sfx));
+    // A line opening with any "<word><suffix>" field (e.g. "mood:: fine")
+    // is a new item, not part of the entry above it.
+    const fieldStart = sfx ? new RegExp(`^\\s*\\S+${escapeRe(sfx)}`) : null;
+    perLine.forEach((found, lineNo) => {
+        const line = lines[lineNo];
         found.forEach((f, idx) => {
-            const stop = idx + 1 < found.length ? found[idx + 1].start : line.length;
-            const text = line.slice(f.end, stop).trim().slice(0, MAX_ENTRY_TEXT);
-            const hit: TokenHit = { token: f.token, line: lineNo, text };
+            const last = idx + 1 === found.length;
+            const stop = last ? line.length : found[idx + 1].start;
+            let text = line.slice(f.end, stop).trim();
+            if (last && sfx) {
+                // Continuation: following plain lines, up to a blank line,
+                // the next entry, or anything that starts a new block.
+                for (let j = lineNo + 1; j < lines.length && j <= lineNo + MAX_CONTINUATION_LINES; j++) {
+                    const next = lines[j];
+                    if (!next.trim() || BLOCK_START.test(next) || perLine[j].length > 0 || fieldStart!.test(next)) break;
+                    text += `\n${next.trim()}`;
+                    if (text.length >= MAX_ENTRY_TEXT) break;
+                }
+                text = text.trim();
+            }
+            const hit: TokenHit = { token: f.token, line: lineNo, text: text.slice(0, MAX_ENTRY_TEXT) };
             if (f.raw !== f.token) hit.raw = f.raw;
             hits.push(hit);
         });
     });
     return hits;
+}
+
+interface Found {
+    token: string;
+    raw: string;
+    start: number;
+    end: number;
+}
+
+function findOnLine(line: string, sfx: string): Found[] {
+    const found: Found[] = [];
+    if (sfx) {
+        let from = 0;
+        for (;;) {
+            const at = line.indexOf(sfx, from);
+            if (at === -1) break;
+            from = at + sfx.length;
+            let start = at;
+            while (start > 0 && !/\s/.test(line[start - 1])) start--;
+            const raw = line.slice(start, at).replace(MARKUP_EDGES, "").trim();
+            const token = symbolKey(raw);
+            if (!token || WORDISH.test(token)) continue;
+            found.push({ token, raw, start, end: at + sfx.length });
+        }
+    } else {
+        EMOJI_RUN.lastIndex = 0;
+        for (let m = EMOJI_RUN.exec(line); m; m = EMOJI_RUN.exec(line)) {
+            const token = symbolKey(m[0]);
+            if (token) found.push({ token, raw: m[0], start: m.index, end: m.index + m[0].length });
+        }
+    }
+    return found;
 }
 
 export function isPictographic(token: string): boolean {
@@ -223,7 +258,17 @@ export interface SymbolStats {
     notes: number; // notes containing it
     days: Map<string, number>; // journal date -> occurrences that day
     lastDate: string | null;
-    recent: Entry[]; // newest first, journal notes only
+    entries: Entry[]; // every journal entry, newest first
+    recent: Entry[]; // the newest few of `entries`
+    undated: Mention[]; // entries in notes that aren't daily notes, by path
+}
+
+// An entry anywhere in the vault; date is null outside daily notes.
+export interface Mention {
+    date: string | null;
+    path: string;
+    line: number;
+    text: string;
 }
 
 export interface Streaks {
@@ -273,13 +318,12 @@ export function aggregate(
     const known = new Set(symbols.map((s) => symbolKey(s.emoji)));
     const bySymbol = new Map<string, SymbolStats>();
     for (const key of known) {
-        bySymbol.set(key, { total: 0, notes: 0, days: new Map(), lastDate: null, recent: [] });
+        bySymbol.set(key, { total: 0, notes: 0, days: new Map(), lastDate: null, entries: [], recent: [], undated: [] });
     }
     const journalDates = new Set<string>();
     const dayTotals = new Map<string, number>();
     const daySymbols = new Map<string, Set<string>>();
     const untracked = new Map<string, Untracked>();
-    const allRecent = new Map<string, Entry[]>();
 
     for (const note of notes) {
         const date = dateOf(note.path);
@@ -296,8 +340,9 @@ export function aggregate(
                     dayTotals.set(date, (dayTotals.get(date) ?? 0) + 1);
                     if (!daySymbols.has(date)) daySymbols.set(date, new Set());
                     daySymbols.get(date)!.add(hit.token);
-                    if (!allRecent.has(hit.token)) allRecent.set(hit.token, []);
-                    allRecent.get(hit.token)!.push({ date, path: note.path, line: hit.line, text: hit.text });
+                    stats.entries.push({ date, path: note.path, line: hit.line, text: hit.text });
+                } else {
+                    stats.undated.push({ date: null, path: note.path, line: hit.line, text: hit.text });
                 }
             } else if (isPictographic(hit.token)) {
                 let u = untracked.get(hit.token);
@@ -323,9 +368,10 @@ export function aggregate(
         }
     }
 
-    for (const [key, entries] of allRecent) {
-        entries.sort((a, b) => (a.date === b.date ? a.line - b.line : a.date < b.date ? 1 : -1));
-        bySymbol.get(key)!.recent = entries.slice(0, RECENT_LIMIT);
+    for (const s of bySymbol.values()) {
+        s.entries.sort(newestFirst);
+        s.recent = s.entries.slice(0, RECENT_LIMIT);
+        s.undated.sort((a, b) => a.path.localeCompare(b.path) || a.line - b.line);
     }
 
     return {
@@ -336,6 +382,14 @@ export function aggregate(
         untracked: [...untracked.values()].sort((a, b) => b.total - a.total || a.token.localeCompare(b.token)),
         indexedNotes: notes.length,
     };
+}
+
+// Newest day first; within a day, in note order.
+export function newestFirst(a: Mention, b: Mention): number {
+    const da = a.date ?? "";
+    const db = b.date ?? "";
+    if (da !== db) return da < db ? 1 : -1;
+    return a.path.localeCompare(b.path) || a.line - b.line;
 }
 
 // Days (distinct) a symbol was logged within the `span` days ending today.

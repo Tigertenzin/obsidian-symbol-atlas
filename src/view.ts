@@ -2,15 +2,9 @@ import { ItemView, Platform, WorkspaceLeaf, setIcon } from "obsidian";
 import type SymbolAtlasPlugin from "../main";
 import { SymbolEntry, getEmojiNames } from "./core";
 import { JournalStats, dayNumber, localToday, symbolKey } from "./stats";
-import { chip, daysAgo } from "./viewUtils";
+import { chip, daysAgo, graphemeCount } from "./viewUtils";
 
 export const VIEW_TYPE_SYMBOL_ATLAS = "symbol-atlas-view";
-
-function graphemeCount(s: string): number {
-    const Segmenter = (Intl as any).Segmenter;
-    if (Segmenter) return Array.from(new Segmenter("en", { granularity: "grapheme" }).segment(s)).length;
-    return Array.from(s.replace(/\uFE0F|\u200D./gu, "")).length;
-}
 
 type ListSort = "recent" | "alpha" | "logged" | "vault";
 export type SidebarLayout = "list" | "grid";
@@ -168,10 +162,15 @@ export class SymbolAtlasView extends ItemView {
             }
         }
 
-        const open = el.createEl("button", { cls: "symbol-atlas-open-stats" });
-        setIcon(open.createSpan(), "bar-chart-3");
-        open.createSpan({ text: "Open stats" });
-        open.addEventListener("click", () => this.plugin.openStatsPage());
+        const pages = el.createDiv({ cls: "symbol-atlas-page-buttons" });
+        const button = (icon: string, text: string, tip: string, onClick: () => void) => {
+            const b = pages.createEl("button", { cls: "symbol-atlas-open-stats", attr: { "aria-label": tip } });
+            setIcon(b.createSpan(), icon);
+            b.createSpan({ text });
+            b.addEventListener("click", onClick);
+        };
+        button("bar-chart-3", "Stats", "Open the stats page", () => this.plugin.openStatsPage());
+        button("telescope", "Explore", "Browse and search every entry", () => this.plugin.openExplorer());
     }
 
     private loggedThisWeek(stats: JournalStats, today: string): number {
