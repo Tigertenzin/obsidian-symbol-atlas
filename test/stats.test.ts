@@ -120,3 +120,50 @@ test("weekdays and heatmap layout", () => {
     assert.deepEqual(grid[1][0], { date: "2026-10-05", count: 2 });
     assert.equal(grid[1][2], null); // Wednesday is in the future
 });
+
+test("extractTokens: entry text runs on over plain continuation lines", () => {
+    const note = [
+        "- 🧭:: tired but okay",
+        "  slept badly, [[Coffee]] helped",
+        "- ⭐:: shipped it",
+        "mood:: fine",
+        "🎮:: played",
+        "",
+        "not part of it",
+        "🛍️:: bought a lamp",
+        "## Next heading",
+        "🎮:: one 🧭:: two",
+        "and more",
+    ].join("\n");
+    assert.deepEqual(
+        extractTokens(note, "::").map((h) => [h.token, h.line, h.text]),
+        [
+            ["🧭", 0, "tired but okay\nslept badly, [[Coffee]] helped"],
+            ["⭐", 2, "shipped it"],
+            ["🎮", 4, "played"],
+            ["🛍", 7, "bought a lamp"],
+            ["🎮", 9, "one"],
+            ["🧭", 9, "two\nand more"],
+        ]
+    );
+    // Without a suffix, every emoji run counts and nothing runs on.
+    assert.equal(extractTokens("🧭 tired\nmore", "")[0].text, "tired");
+});
+
+test("aggregate: keeps every journal entry, plus entries in other notes", () => {
+    const symbols = [{ id: "a", emoji: "🧭", name: "Feeling" }];
+    const dateOf = journalDater("", "YYYY-MM-DD");
+    const notes = [];
+    for (let d = 1; d <= 12; d++) {
+        const date = `2026-10-${String(d).padStart(2, "0")}`;
+        notes.push({ path: `${date}.md`, hits: [{ token: "🧭", line: 0, text: `day ${d}` }] });
+    }
+    notes.push({ path: "Ideas.md", hits: [{ token: "🧭", line: 3, text: "undated" }] });
+    const st = aggregate(notes, symbols, dateOf).bySymbol.get("🧭")!;
+    assert.equal(st.entries.length, 12);
+    assert.equal(st.entries[0].date, "2026-10-12");
+    assert.equal(st.entries[11].date, "2026-10-01");
+    assert.equal(st.recent.length, 10);
+    assert.deepEqual(st.undated, [{ date: null, path: "Ideas.md", line: 3, text: "undated" }]);
+    assert.equal(st.total, 13);
+});

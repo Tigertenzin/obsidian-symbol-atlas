@@ -12,6 +12,13 @@ export function chip(parent: HTMLElement, s: SymbolEntry, count?: string): HTMLE
     return el;
 }
 
+// Visible characters in a symbol, so combos like 🧠📺 can get wider buttons.
+export function graphemeCount(s: string): number {
+    const Segmenter = (Intl as any).Segmenter;
+    if (Segmenter) return Array.from(new Segmenter("en", { granularity: "grapheme" }).segment(s)).length;
+    return Array.from(s.replace(/\uFE0F|\u200D./gu, "")).length;
+}
+
 export function symbolForKey(plugin: SymbolAtlasPlugin, key: string): SymbolEntry | undefined {
     return plugin.settings.symbols.find((s) => symbolKey(s.emoji) === key);
 }

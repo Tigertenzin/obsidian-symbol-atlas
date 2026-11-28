@@ -29,6 +29,7 @@ import {
     resolveNotePath,
     samePath,
 } from "./src/core";
+import { SymbolExplorerView, VIEW_TYPE_SYMBOL_EXPLORER } from "./src/explorerView";
 import { SymbolIndex } from "./src/indexer";
 import { JournalStats, aggregate, compileDateFormat, journalDater } from "./src/stats";
 import { SymbolAtlasStatsView, VIEW_TYPE_SYMBOL_STATS } from "./src/statsView";
@@ -148,6 +149,15 @@ export default class SymbolAtlasPlugin extends Plugin {
             VIEW_TYPE_SYMBOL_STATS,
             (leaf) => new SymbolAtlasStatsView(leaf, this)
         );
+        this.registerView(
+            VIEW_TYPE_SYMBOL_EXPLORER,
+            (leaf) => new SymbolExplorerView(leaf, this)
+        );
+        // Lets Page preview show hovered links in the explorer's entries.
+        this.registerHoverLinkSource(VIEW_TYPE_SYMBOL_EXPLORER, {
+            display: "Symbol explorer",
+            defaultMod: true,
+        });
 
         // Fires only once the note's cache is actually up to date (unlike
         // vault "modify", which fires before the async re-index finishes).
@@ -221,6 +231,13 @@ export default class SymbolAtlasPlugin extends Plugin {
             name: "Open Symbol Atlas stats",
             icon: "bar-chart-3",
             callback: () => this.openStatsPage(),
+        });
+
+        this.addCommand({
+            id: "open-symbol-atlas-explorer",
+            name: "Open Symbol explorer",
+            icon: "telescope",
+            callback: () => this.openExplorer(),
         });
 
         this.addCommand({
@@ -353,6 +370,9 @@ export default class SymbolAtlasPlugin extends Plugin {
         for (const leaf of this.app.workspace.getLeavesOfType(VIEW_TYPE_SYMBOL_STATS)) {
             if (leaf.view instanceof SymbolAtlasStatsView) leaf.view.refresh();
         }
+        for (const leaf of this.app.workspace.getLeavesOfType(VIEW_TYPE_SYMBOL_EXPLORER)) {
+            if (leaf.view instanceof SymbolExplorerView) leaf.view.refresh();
+        }
     }
 
     // Opens the stats page as a tab in the main area, reusing an open one.
@@ -364,6 +384,25 @@ export default class SymbolAtlasPlugin extends Plugin {
             await leaf.setViewState({ type: VIEW_TYPE_SYMBOL_STATS, active: true });
         }
         await workspace.revealLeaf(leaf);
+    }
+
+    // Opens the symbol explorer as a tab in the main area, reusing an open
+    // one. With a symbol key, shows that symbol's entries.
+    async openExplorer(symbol?: string) {
+        const { workspace } = this.app;
+        let leaf = workspace.getLeavesOfType(VIEW_TYPE_SYMBOL_EXPLORER)[0];
+        if (!leaf) {
+            leaf = workspace.getLeaf("tab");
+            await leaf.setViewState({
+                type: VIEW_TYPE_SYMBOL_EXPLORER,
+                active: true,
+                state: symbol === undefined ? {} : { symbol },
+            });
+        } else if (symbol !== undefined && leaf.view instanceof SymbolExplorerView) {
+            leaf.view.select(symbol, false);
+        }
+        await workspace.revealLeaf(leaf);
+        workspace.setActiveLeaf(leaf, { focus: true });
     }
 
     openSettings() {

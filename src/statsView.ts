@@ -452,6 +452,12 @@ export class SymbolAtlasStatsView extends ItemView {
         const title = head.createDiv({ cls: "symbol-atlas-text" });
         title.createDiv({ cls: "symbol-atlas-name", text: s.name });
         if (s.subtitle) title.createDiv({ cls: "symbol-atlas-subtitle", text: s.subtitle });
+        const explore = head.createDiv({
+            cls: "clickable-icon",
+            attr: { "aria-label": "See every entry in the explorer" },
+        });
+        setIcon(explore, "telescope");
+        explore.addEventListener("click", () => this.plugin.openExplorer(symbolKey(s.emoji)));
         const show = head.createDiv({
             cls: "clickable-icon",
             attr: { "aria-label": "Show in the activity heatmap" },
