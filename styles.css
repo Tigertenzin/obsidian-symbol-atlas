@@ -35,7 +35,7 @@
 /* Sized like Obsidian's other sidebar panes (file explorer, outline), so it
    follows the app's font size / zoom instead of the editor's text size. */
 .symbol-atlas-view {
-    container-type: inline-size;
+    container: symbol-atlas-sidebar / inline-size;
     font-size: var(--font-ui-small);
     display: flex;
     flex-direction: column;
@@ -142,6 +142,22 @@
 
 .symbol-atlas-controls > .clickable-icon {
     flex-shrink: 0;
+}
+
+/* Narrow sidebar: the search box gets its own line above the rest. */
+@container symbol-atlas-sidebar (max-width: 190px) {
+    .symbol-atlas-controls {
+        flex-wrap: wrap;
+    }
+
+    .symbol-atlas-controls .symbol-atlas-search {
+        flex: 1 1 100%;
+    }
+
+    .symbol-atlas-controls .symbol-atlas-sort {
+        flex: 1 1 0;
+        max-width: none;
+    }
 }
 
 .symbol-atlas-list {
@@ -371,6 +387,7 @@
     justify-content: center;
     gap: var(--size-4-2);
     width: 100%;
+    min-width: 0;
 }
 
 .symbol-atlas-open-stats svg {
@@ -540,9 +557,10 @@
     font-size: var(--font-ui-small);
 }
 
+/* Side by side, or stacked when the sidebar is too narrow for both. */
 .symbol-atlas-page-buttons {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(auto-fit, minmax(min(6.5em, 100%), 1fr));
     gap: var(--size-4-2);
 }
 
@@ -825,18 +843,24 @@
     display: flex;
     flex-direction: column;
     gap: var(--size-2-2);
+    min-width: 0;
+    max-width: 100%;
+    container-type: inline-size;
 }
 
 .symbol-atlas-cal-head {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: var(--size-4-1);
+    gap: var(--size-2-1) var(--size-4-1);
 }
 
 .symbol-atlas-cal-title {
+    min-width: 0;
     font-size: var(--font-ui-medium);
     font-weight: var(--font-semibold);
+    overflow-wrap: anywhere;
 }
 
 .symbol-atlas-cal-year {
@@ -846,6 +870,7 @@
 .symbol-atlas-cal-nav {
     display: flex;
     align-items: center;
+    margin-left: auto;
 }
 
 .symbol-atlas-cal-today {
@@ -854,13 +879,39 @@
     letter-spacing: 0.04em;
 }
 
+.symbol-atlas-cal-weekday-short {
+    display: none;
+}
+
+/* Narrow sidebar: one-letter weekdays. */
+@container (max-width: 210px) {
+    .symbol-atlas-cal-weekday-long {
+        display: none;
+    }
+
+    .symbol-atlas-cal-weekday-short {
+        display: inline;
+    }
+}
+
+/* Very narrow sidebar: drop "Today" so the month arrows still fit. */
+@container (max-width: 130px) {
+    .symbol-atlas-cal-today {
+        display: none;
+    }
+}
+
 .symbol-atlas-cal-grid {
     display: grid;
-    grid-template-columns: repeat(7, 1fr);
+    /* minmax(0, …) lets the columns shrink below their content's width. */
+    grid-template-columns: repeat(7, minmax(0, 1fr));
     gap: 1px;
 }
 
 .symbol-atlas-cal-weekday {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: clip;
     text-align: center;
     color: var(--text-faint);
     font-size: var(--font-ui-smaller);
@@ -875,9 +926,12 @@
     align-items: center;
     justify-content: flex-start;
     gap: 2px;
+    width: auto;
+    min-width: 0;
     height: auto;
     min-height: 2.5em;
     padding: var(--size-2-2) 0 var(--size-2-1);
+    overflow: hidden;
     background: transparent;
     border: none;
     box-shadow: none;
@@ -912,13 +966,18 @@
 
 .symbol-atlas-cal-dots {
     display: flex;
-    gap: 2px;
+    align-items: center;
+    justify-content: center;
+    gap: min(2px, 4%);
+    max-width: calc(100% - 4px);
     height: 4px;
 }
 
+/* Dots shrink (down to 2px) when the day is too narrow for five. */
 .symbol-atlas-cal-dot {
-    width: 4px;
-    height: 4px;
+    flex: 0 1 4px;
+    min-width: 2px;
+    aspect-ratio: 1;
     border-radius: 50%;
     background: var(--text-accent);
 }
@@ -934,4 +993,61 @@
 
 .symbol-atlas-cal-day.is-active .symbol-atlas-cal-dot {
     background: var(--text-on-accent);
+}
+
+/* Settings: tabs, and wider fields for paths and formats */
+.symbol-atlas-settings-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--size-4-1);
+    border-bottom: 1px solid var(--background-modifier-border);
+    margin-bottom: var(--size-4-4);
+}
+
+.symbol-atlas-settings-tabs button.symbol-atlas-settings-tab {
+    background: transparent;
+    box-shadow: none;
+    border: none;
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
+    padding: var(--size-4-2) var(--size-4-3);
+    color: var(--text-muted);
+    font-weight: var(--font-medium);
+    cursor: pointer;
+}
+
+.symbol-atlas-settings-tabs button.symbol-atlas-settings-tab:hover {
+    color: var(--text-normal);
+    background: var(--background-modifier-hover);
+}
+
+.symbol-atlas-settings-tabs button.symbol-atlas-settings-tab.is-active {
+    color: var(--text-accent);
+    border-bottom-color: var(--interactive-accent);
+}
+
+.symbol-atlas-settings input.symbol-atlas-wide-input {
+    width: 22em;
+    max-width: 100%;
+}
+
+/* "New symbol": the three fields and Add button go under the description */
+.symbol-atlas-add-symbol {
+    flex-wrap: wrap;
+    gap: var(--size-4-2);
+}
+
+.symbol-atlas-add-symbol .setting-item-info {
+    flex: 1 1 100%;
+}
+
+.symbol-atlas-add-symbol .setting-item-control {
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+}
+
+.symbol-atlas-add-symbol .setting-item-control input {
+    flex: 1 1 10em;
+    min-width: 0;
 }

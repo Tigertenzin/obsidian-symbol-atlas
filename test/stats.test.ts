@@ -5,6 +5,7 @@ import {
     coOccurrences,
     compareWindows,
     compileDateFormat,
+    countWords,
     coverage,
     dormantSymbols,
     extractTokens,
@@ -204,5 +205,34 @@ test("aggregate: journalPaths maps each date to its note", () => {
     assert.deepEqual([...stats.journalPaths], [
         ["2026-10-05", "J/2026-10-05.md"],
         ["2026-10-06", "J/2026-10-06.md"],
+    ]);
+});
+
+test("countWords: counts prose, skipping frontmatter, code and comments", () => {
+    assert.equal(countWords(""), 0);
+    assert.equal(countWords("Went for a long walk, didn't rain."), 7);
+    assert.equal(countWords("---\ntags: [journal, daily]\nmood: ok\n---\nOne two three"), 3);
+    assert.equal(countWords("Before\n```dataviewjs\nconst a = dv.pages();\n```\nAfter"), 2);
+    assert.equal(countWords("Kept %%hidden note%% and <!-- also hidden --> words"), 3);
+    assert.equal(countWords("See [[Some Note|the note]] and [a link](https://example.com/x)"), 6);
+    assert.equal(countWords("🧭:: feeling well-rested — 7.5 hours, up at 6:30"), 8);
+    assert.equal(countWords("日记 today"), 3);
+});
+
+test("aggregate: dayWords sums words per journal date", () => {
+    const dateOf = journalDater("J", "YYYY-MM-DD");
+    const stats = aggregate(
+        [
+            { path: "J/2026-10-05.md", hits: [], words: 120 },
+            { path: "J/old/2026-10-05.md", hits: [], words: 30 },
+            { path: "J/2026-10-06.md", hits: [] },
+            { path: "Other.md", hits: [], words: 500 },
+        ],
+        [],
+        dateOf
+    );
+    assert.deepEqual([...stats.dayWords], [
+        ["2026-10-05", 150],
+        ["2026-10-06", 0],
     ]);
 });

@@ -289,6 +289,26 @@ export function isPictographic(token: string): boolean {
     return PICTOGRAPHIC.test(token);
 }
 
+// Counts the words in a note the way you'd count what you wrote: YAML
+// frontmatter, code blocks (e.g. dataviewjs), comments and link targets are
+// left out, and so are symbols (Obsidian's status bar counts each "🧭::" as a
+// word). Each CJK character counts as a word, like Obsidian's own count.
+export function countWords(content: string): number {
+    const text = content
+        .replace(/^---\r?\n[\s\S]*?\r?\n(?:---|\.\.\.)[ \t]*(?:\r?\n|$)/, "")
+        .replace(/^([ \t]*)(`{3,}|~{3,})[^\n]*\n[\s\S]*?^\1\2[ \t]*$/gm, "")
+        .replace(/%%[\s\S]*?%%/g, "")
+        .replace(/<!--[\s\S]*?-->/g, "")
+        .replace(/!?\[\[([^\]|]*\|)?([^\]]*)\]\]/g, " $2 ")
+        .replace(/!?\[([^\]]*)\]\([^)]*\)/g, " $1 ");
+    const cjk = text.match(/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/gu)?.length ?? 0;
+    const words =
+        text
+            .replace(/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/gu, " ")
+            .match(/[\p{L}\p{N}](?:[\p{L}\p{N}\p{M}]|['’_-](?=[\p{L}\p{N}])|(?<=\p{N})[.,](?=\p{N}))*/gu)?.length ?? 0;
+    return words + cjk;
+}
+
 // ---------------------------------------------------------------------------
 // Aggregation
 // ---------------------------------------------------------------------------
@@ -296,6 +316,7 @@ export function isPictographic(token: string): boolean {
 export interface IndexedNote {
     path: string;
     hits: TokenHit[];
+    words?: number;
 }
 
 export interface Entry {
@@ -354,6 +375,7 @@ export interface JournalStats {
     journalPaths: Map<string, string>; // date -> its daily note (shortest path if several)
     dayTotals: Map<string, number>; // journal date -> all symbol occurrences
     daySymbols: Map<string, Set<string>>; // journal date -> symbol keys logged
+    dayWords: Map<string, number>; // journal date -> words written in its daily note(s)
     untracked: Untracked[];
     indexedNotes: number;
 }
@@ -377,12 +399,14 @@ export function aggregate(
     const journalPaths = new Map<string, string>();
     const dayTotals = new Map<string, number>();
     const daySymbols = new Map<string, Set<string>>();
+    const dayWords = new Map<string, number>();
     const untracked = new Map<string, Untracked>();
 
     for (const note of notes) {
         const date = dateOf(note.path);
         if (date) {
             journalDates.add(date);
+            dayWords.set(date, (dayWords.get(date) ?? 0) + (note.words ?? 0));
             const prev = journalPaths.get(date);
             if (!prev || note.path.length < prev.length || (note.path.length === prev.length && note.path < prev)) {
                 journalPaths.set(date, note.path);
@@ -440,6 +464,7 @@ export function aggregate(
         journalPaths,
         dayTotals,
         daySymbols,
+        dayWords,
         untracked: [...untracked.values()].sort((a, b) => b.total - a.total || a.token.localeCompare(b.token)),
         indexedNotes: notes.length,
     };
