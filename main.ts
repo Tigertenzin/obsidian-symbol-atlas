@@ -384,6 +384,7 @@ export default class SymbolAtlasPlugin extends Plugin {
             await leaf.setViewState({ type: VIEW_TYPE_SYMBOL_STATS, active: true });
         }
         await workspace.revealLeaf(leaf);
+        workspace.setActiveLeaf(leaf, { focus: true });
     }
 
     // Opens the symbol explorer as a tab in the main area, reusing an open
