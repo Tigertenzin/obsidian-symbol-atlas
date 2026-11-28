@@ -36,6 +36,13 @@ There’s also the option to append a predefined string after the symbol, in my 
     - Sub-bullets under a symbol become its subtitle.
     - The list re-syncs whenever you save the note.
   - Import and export the list as JSON.
+- **Your journal**, independent of the Daily notes plugin
+  - "Open today's journal entry" creates or opens today's entry, with your
+    own folder, filename format and template. Daily notes stays free for
+    other notes.
+  - Step to the previous or next entry with commands.
+  - A month calendar in the sidebar: click a day to open (or create) its
+    entry; dots show how many symbols you logged.
 - **Sidebar** for quick inserting
   - A few totals at a glance, plus the symbols you've logged in today's note.
   - Your symbols as a list or a grid of emoji buttons. Tap one to insert it
@@ -166,6 +173,35 @@ so in Settings → Symbol Atlas → Journal, set:
   `[Journal] YYYY-MM-DD ddd`. The setting shows how many notes match.
   If the Daily Notes core plugin is on, you can copy its settings in one click.
 
+**Creating entries.** Symbol Atlas can also create and open your journal
+entries itself, with its own settings, so the Daily notes core plugin (or
+Periodic Notes) is free to manage a different daily note. In Settings →
+Symbol Atlas → Journal → New entries:
+- **New entry folder**: where new entries go, e.g. `05 - Journal/Entries`
+  (blank means the daily notes folder). It should be inside the daily notes
+  folder so new entries count; the setting shows where today's entry would
+  be and warns if it wouldn't.
+- **Template**: a note copied into each new entry. It supports the same
+  variables as Daily notes: `{{date}}`, `{{title}}`, `{{time}}`,
+  `{{date:FORMAT}}` (moment.js formats, with offsets like
+  `{{date+1d:YYYY-MM-DD}}`), `{{yesterday}}` and `{{tomorrow}}`. Leave it
+  blank to create an empty note, which lets other plugins fill it in; for
+  example, a Templater folder template on that folder keeps working.
+  Templater commands (`<% %>`) inside the template are left for Templater.
+- **Confirm before creating**: ask before creating an entry from the
+  calendar.
+- **Week starts on**: Monday or Sunday, for the calendar.
+
+Commands: "Open today's journal entry", "Open previous journal entry" and
+"Open next journal entry" (the last two while a journal entry is open).
+
+**The calendar** sits at the top of the sidebar (turn it off with Settings →
+Sidebar → Show calendar). Click a day to open its entry, creating it if
+needed; Ctrl/Cmd-click opens it in a new tab, and hovering with Ctrl/Cmd
+shows a preview. Dots show how many symbols you logged that day (a hollow
+dot is an entry with none), and hovering lists them. The entry you're
+viewing is highlighted.
+
 An entry is a symbol followed by your suffix (e.g. `🧭:: tired but okay`).
 The plugin keeps a small index of entries (`symbol-index.json` in the
 plugin folder) and updates it as you edit, so stats stay current without
@@ -194,6 +230,19 @@ re-reading every note.
 ## Version History
 
 Every version is on the [releases page](https://github.com/Tigertenzin/obsidian-symbol-atlas/releases).
+
+### [v1.5.0](https://github.com/Tigertenzin/obsidian-symbol-atlas/releases/tag/1.5.0): journal entries and calendar
+
+- Symbol Atlas can create and open your journal entries itself, separately
+  from the Daily notes core plugin, which stays free for other daily notes.
+  New commands: "Open today's journal entry" and "Open previous/next journal
+  entry".
+- New settings under Journal → New entries: the folder new entries go in,
+  a template (Daily notes variables like `{{date}}` and `{{title}}` work;
+  leave it blank to let Templater fill new entries), confirming before
+  creating, and the first day of the week.
+- A month calendar at the top of the sidebar. Days with an entry show a dot
+  per symbol logged; clicking a day opens its entry, or creates it.
 
 ### [v1.4.1](https://github.com/Tigertenzin/obsidian-symbol-atlas/releases/tag/1.4.1): explorer button on the stats page
 

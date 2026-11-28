@@ -1,5 +1,6 @@
-import { ItemView, Platform, WorkspaceLeaf, setIcon } from "obsidian";
+import { ItemView, Keymap, Platform, WorkspaceLeaf, setIcon } from "obsidian";
 import type SymbolAtlasPlugin from "../main";
+import { JournalCalendar } from "./calendar";
 import { SymbolEntry, getEmojiNames } from "./core";
 import { JournalStats, dayNumber, localToday, symbolKey } from "./stats";
 import { chip, daysAgo, graphemeCount } from "./viewUtils";
@@ -23,6 +24,8 @@ export class SymbolAtlasView extends ItemView {
     private defaults: { subtitles: boolean; layout: SidebarLayout };
     // Rebuilt on every refresh. The search box lives outside these so typing
     // in it never loses focus when a background update re-renders the view.
+    private calendarEl: HTMLElement;
+    private calendar: JournalCalendar;
     private topEl: HTMLElement;
     private listEl: HTMLElement;
     private subtitleToggle: HTMLElement;
@@ -38,6 +41,7 @@ export class SymbolAtlasView extends ItemView {
         };
         this.showSubtitles = this.defaults.subtitles;
         this.layout = this.defaults.layout;
+        this.calendar = new JournalCalendar(plugin, VIEW_TYPE_SYMBOL_ATLAS, this, (date, evt) => this.openDay(date, evt));
     }
 
     getViewType(): string {
@@ -57,6 +61,9 @@ export class SymbolAtlasView extends ItemView {
         root.empty();
         root.addClass("symbol-atlas-view");
 
+        this.calendarEl = root.createDiv();
+        // Highlight the entry being viewed.
+        this.registerEvent(this.app.workspace.on("file-open", () => this.renderCalendar()));
         this.topEl = root.createDiv({ cls: "symbol-atlas-top" });
 
         const controls = root.createDiv({ cls: "symbol-atlas-controls" });
@@ -121,8 +128,29 @@ export class SymbolAtlasView extends ItemView {
             this.defaults.layout = sidebarLayout;
             this.layout = sidebarLayout;
         }
+        this.renderCalendar();
         this.renderTop();
         this.renderList();
+    }
+
+    private renderCalendar() {
+        if (!this.calendarEl) return;
+        const show = this.plugin.settings.sidebarCalendar;
+        this.calendarEl.toggle(show);
+        if (show) this.calendar.render(this.calendarEl);
+        else this.calendarEl.empty();
+    }
+
+    private async openDay(date: string, evt: MouseEvent) {
+        const mod = Keymap.isModEvent(evt);
+        const opened = await this.plugin.openJournal(date, {
+            pane: typeof mod === "string" ? mod : false,
+            confirm: this.plugin.settings.journalConfirmCreate,
+        });
+        // On phones the sidebar covers the note; get it out of the way.
+        if (opened && Platform.isPhone && this.leaf.getRoot() === this.app.workspace.rightSplit) {
+            this.app.workspace.rightSplit.collapse();
+        }
     }
 
     private renderTop() {
