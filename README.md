@@ -195,6 +195,13 @@ re-reading every note.
 
 Every version is on the [releases page](https://github.com/Tigertenzin/obsidian-symbol-atlas/releases).
 
+### [v1.4.1](https://github.com/Tigertenzin/obsidian-symbol-atlas/releases/tag/1.4.1): explorer button on the stats page
+
+- The stats page has a telescope button at the top that opens the symbol
+  explorer, like the explorer's button back to the stats page.
+- Opening the stats page or the explorer when it's already open now
+  switches to it properly instead of leaving focus on the current tab.
+
 ### [v1.4.0](https://github.com/Tigertenzin/obsidian-symbol-atlas/releases/tag/1.4.0): symbol explorer
 
 - **New symbol explorer**, opened from the sidebar's "Explore" button, the

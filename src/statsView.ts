@@ -139,6 +139,12 @@ export class SymbolAtlasStatsView extends ItemView {
                 ? `${index.noteCount.toLocaleString()} notes indexed`
                 : "Loading index…",
         });
+        const explore = status.createDiv({
+            cls: "clickable-icon",
+            attr: { "aria-label": "Open symbol explorer" },
+        });
+        setIcon(explore, "telescope");
+        explore.addEventListener("click", () => this.plugin.openExplorer());
         const rebuild = status.createDiv({
             cls: "clickable-icon",
             attr: { "aria-label": "Rebuild the index from scratch" },
