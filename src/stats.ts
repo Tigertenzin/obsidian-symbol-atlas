@@ -116,6 +116,58 @@ export function compileDateFormat(format: string): ((name: string) => string | n
     };
 }
 
+// The inverse of compileDateFormat: a "YYYY-MM-DD" date as a note name in
+// `format`. Uses the same tokens and [bracket] rules as the parser, so a
+// name made here always parses back to the same date.
+export function formatJournalDate(format: string, date: string): string {
+    const [y, m, d] = date.split("-").map(Number);
+    const weekday = WEEKDAYS[weekdayIndex(date)];
+    const pad = (n: number) => String(n).padStart(2, "0");
+    const ordinal = (n: number) => {
+        const t = n % 100;
+        if (t >= 11 && t <= 13) return `${n}th`;
+        return `${n}${["th", "st", "nd", "rd"][n % 10] ?? "th"}`;
+    };
+    const values: Record<string, string> = {
+        YYYY: String(y).padStart(4, "0"),
+        YY: pad(y % 100),
+        MMMM: MONTHS[m - 1],
+        MMM: MONTHS[m - 1].slice(0, 3),
+        MM: pad(m),
+        M: String(m),
+        Do: ordinal(d),
+        DD: pad(d),
+        D: String(d),
+        dddd: weekday,
+        ddd: weekday.slice(0, 3),
+        dd: weekday.slice(0, 2),
+    };
+    let out = "";
+    let i = 0;
+    outer: while (i < format.length) {
+        if (format[i] === "[") {
+            const end = format.indexOf("]", i);
+            if (end !== -1) {
+                out += format.slice(i + 1, end);
+                i = end + 1;
+                continue;
+            }
+        }
+        for (const [tok] of TOKENS) {
+            if (format.startsWith(tok, i)) {
+                out += values[tok];
+                i += tok.length;
+                continue outer;
+            }
+        }
+        out += format[i];
+        i++;
+    }
+    return out;
+}
+
+export const MONTH_NAMES = MONTHS;
+
 // Builds the path -> date lookup for daily notes: a note counts when it's
 // inside `folder` (any depth; "" means the whole vault) and its name — or,
 // for formats containing "/", its path below the folder — fits `format`.
@@ -299,6 +351,7 @@ export interface Untracked {
 export interface JournalStats {
     bySymbol: Map<string, SymbolStats>; // keyed by symbolKey(entry.emoji)
     journalDates: Set<string>; // every daily note's date, symbols or not
+    journalPaths: Map<string, string>; // date -> its daily note (shortest path if several)
     dayTotals: Map<string, number>; // journal date -> all symbol occurrences
     daySymbols: Map<string, Set<string>>; // journal date -> symbol keys logged
     untracked: Untracked[];
@@ -321,13 +374,20 @@ export function aggregate(
         bySymbol.set(key, { total: 0, notes: 0, days: new Map(), lastDate: null, entries: [], recent: [], undated: [] });
     }
     const journalDates = new Set<string>();
+    const journalPaths = new Map<string, string>();
     const dayTotals = new Map<string, number>();
     const daySymbols = new Map<string, Set<string>>();
     const untracked = new Map<string, Untracked>();
 
     for (const note of notes) {
         const date = dateOf(note.path);
-        if (date) journalDates.add(date);
+        if (date) {
+            journalDates.add(date);
+            const prev = journalPaths.get(date);
+            if (!prev || note.path.length < prev.length || (note.path.length === prev.length && note.path < prev)) {
+                journalPaths.set(date, note.path);
+            }
+        }
         const seenInNote = new Set<string>();
         for (const hit of note.hits) {
             const stats = bySymbol.get(hit.token);
@@ -377,6 +437,7 @@ export function aggregate(
     return {
         bySymbol,
         journalDates,
+        journalPaths,
         dayTotals,
         daySymbols,
         untracked: [...untracked.values()].sort((a, b) => b.total - a.total || a.token.localeCompare(b.token)),

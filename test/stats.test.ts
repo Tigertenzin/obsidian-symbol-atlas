@@ -8,6 +8,7 @@ import {
     coverage,
     dormantSymbols,
     extractTokens,
+    formatJournalDate,
     heatmapWeeks,
     journalDater,
     streaks,
@@ -166,4 +167,42 @@ test("aggregate: keeps every journal entry, plus entries in other notes", () => 
     assert.equal(st.recent.length, 10);
     assert.deepEqual(st.undated, [{ date: null, path: "Ideas.md", line: 3, text: "undated" }]);
     assert.equal(st.total, 13);
+});
+
+test("formatJournalDate: round-trips through compileDateFormat", () => {
+    const formats = [
+        "YYYY-MM-DD",
+        "[Journal] YYYY-MM-DD ddd",
+        "Journal YYYY-MM-DD ddd",
+        "dddd, MMMM Do YYYY",
+        "DD.MM.YY",
+        "D MMM YYYY",
+        "YYYY/MM/YYYY-MM-DD",
+    ];
+    const dates = ["2026-10-05", "2026-01-01", "2026-11-11", "2026-03-22", "2024-02-29", "2026-12-31"];
+    for (const f of formats) {
+        const parse = compileDateFormat(f)!;
+        for (const d of dates) assert.equal(parse(formatJournalDate(f, d)), d, `${f} ${d}`);
+    }
+    assert.equal(formatJournalDate("[Journal] YYYY-MM-DD ddd", "2026-11-28"), "Journal 2026-11-28 Sat");
+    assert.equal(formatJournalDate("dddd, MMMM Do YYYY", "2026-10-22"), "Thursday, October 22nd 2026");
+    assert.equal(formatJournalDate("Do", "2026-10-11"), "11th");
+});
+
+test("aggregate: journalPaths maps each date to its note", () => {
+    const dateOf = journalDater("J", "YYYY-MM-DD");
+    const stats = aggregate(
+        [
+            { path: "J/old/2026-10-05.md", hits: [] },
+            { path: "J/2026-10-05.md", hits: [] },
+            { path: "J/2026-10-06.md", hits: [] },
+            { path: "Other.md", hits: [] },
+        ],
+        [],
+        dateOf
+    );
+    assert.deepEqual([...stats.journalPaths], [
+        ["2026-10-05", "J/2026-10-05.md"],
+        ["2026-10-06", "J/2026-10-06.md"],
+    ]);
 });

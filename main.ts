@@ -8,6 +8,7 @@ import {
     MarkdownView,
     Modal,
     Notice,
+    PaneType,
     Plugin,
     PluginSettingTab,
     Setting,
@@ -31,7 +32,8 @@ import {
 } from "./src/core";
 import { SymbolExplorerView, VIEW_TYPE_SYMBOL_EXPLORER } from "./src/explorerView";
 import { SymbolIndex } from "./src/indexer";
-import { JournalStats, aggregate, compileDateFormat, journalDater } from "./src/stats";
+import { activeEntryDate, adjacentEntry, newEntriesAreRecognized, newEntryPath, openEntry } from "./src/journal";
+import { JournalStats, aggregate, compileDateFormat, journalDater, localToday } from "./src/stats";
 import { SymbolAtlasStatsView, VIEW_TYPE_SYMBOL_STATS } from "./src/statsView";
 import { SidebarLayout, SymbolAtlasView, VIEW_TYPE_SYMBOL_ATLAS } from "./src/view";
 
@@ -52,6 +54,11 @@ interface SymbolAtlasSettings {
     sidebarSummary: boolean; // one short stats line under each symbol
     journalFolder: string; // "" = whole vault
     journalDateFormat: string; // moment-style, e.g. "[Journal] YYYY-MM-DD ddd"
+    journalNewFolder: string; // where new entries are created; "" = journalFolder
+    journalTemplate: string; // note used as the template for new entries; "" = empty note
+    journalConfirmCreate: boolean; // ask before creating an entry from the calendar
+    calendarWeekStart: "monday" | "sunday";
+    sidebarCalendar: boolean; // month calendar at the top of the sidebar
     symbolStats: SymbolStatToggles;
     recentEntriesCount: number;
     journalStats: JournalStatToggles;
@@ -98,6 +105,11 @@ const DEFAULT_SETTINGS: SymbolAtlasSettings = {
     sidebarSummary: true,
     journalFolder: "",
     journalDateFormat: "YYYY-MM-DD",
+    journalNewFolder: "",
+    journalTemplate: "",
+    journalConfirmCreate: true,
+    calendarWeekStart: "monday",
+    sidebarCalendar: true,
     symbolStats: {
         inserted: true,
         vaultCount: true,
@@ -153,9 +165,14 @@ export default class SymbolAtlasPlugin extends Plugin {
             VIEW_TYPE_SYMBOL_EXPLORER,
             (leaf) => new SymbolExplorerView(leaf, this)
         );
-        // Lets Page preview show hovered links in the explorer's entries.
+        // Lets Page preview show hovered links in the explorer's entries
+        // and hovered days in the sidebar calendar.
         this.registerHoverLinkSource(VIEW_TYPE_SYMBOL_EXPLORER, {
             display: "Symbol explorer",
+            defaultMod: true,
+        });
+        this.registerHoverLinkSource(VIEW_TYPE_SYMBOL_ATLAS, {
+            display: "Symbol Atlas calendar",
             defaultMod: true,
         });
 
@@ -231,6 +248,27 @@ export default class SymbolAtlasPlugin extends Plugin {
             name: "Open Symbol Atlas stats",
             icon: "bar-chart-3",
             callback: () => this.openStatsPage(),
+        });
+
+        this.addCommand({
+            id: "open-today-journal-entry",
+            name: "Open today's journal entry",
+            icon: "calendar-check",
+            callback: () => this.openJournal(localToday()),
+        });
+
+        this.addCommand({
+            id: "open-previous-journal-entry",
+            name: "Open previous journal entry",
+            icon: "arrow-left",
+            checkCallback: (checking) => this.stepJournal(-1, checking),
+        });
+
+        this.addCommand({
+            id: "open-next-journal-entry",
+            name: "Open next journal entry",
+            icon: "arrow-right",
+            checkCallback: (checking) => this.stepJournal(1, checking),
         });
 
         this.addCommand({
@@ -385,6 +423,40 @@ export default class SymbolAtlasPlugin extends Plugin {
         }
         await workspace.revealLeaf(leaf);
         workspace.setActiveLeaf(leaf, { focus: true });
+    }
+
+    // Opens the journal entry for a date, creating it if it doesn't exist.
+    // With `confirm`, asks first (the calendar's "Confirm before creating").
+    openJournal(date: string, options: { pane?: PaneType | false; confirm?: boolean } = {}) {
+        return openEntry(this, date, {
+            pane: options.pane,
+            ask: options.confirm
+                ? (path) =>
+                      new Promise<boolean>((resolve) =>
+                          new ConfirmModal(this.app, {
+                              title: "New journal entry",
+                              message: `There's no journal entry for this day yet. Create "${path}"?`,
+                              confirmText: "Create",
+                              onConfirm: () => resolve(true),
+                              onCancel: () => resolve(false),
+                          }).open()
+                      )
+                : undefined,
+        });
+    }
+
+    // Previous/next journal entry from the one in the editor.
+    private stepJournal(direction: -1 | 1, checking: boolean): boolean {
+        const date = activeEntryDate(this);
+        if (!date) return false;
+        if (checking) return true;
+        const target = adjacentEntry(this, date, direction);
+        if (!target) {
+            new Notice(direction < 0 ? "No earlier journal entry." : "No later journal entry.");
+            return true;
+        }
+        this.openJournal(target);
+        return true;
     }
 
     // Opens the symbol explorer as a tab in the main area, reusing an open
@@ -678,6 +750,7 @@ interface ConfirmModalOptions {
     cancelText?: string;
     isDestructive?: boolean;
     onConfirm: () => void | Promise<void>;
+    onCancel?: () => void; // closed without confirming
 }
 
 // Generic Cancel/Confirm modal used by every destructive action in this
@@ -686,6 +759,7 @@ interface ConfirmModalOptions {
 // desktop-only.
 class ConfirmModal extends Modal {
     options: ConfirmModalOptions;
+    private confirmed = false;
 
     constructor(app: App, options: ConfirmModalOptions) {
         super(app);
@@ -711,6 +785,7 @@ class ConfirmModal extends Modal {
             button
                 .setButtonText(this.options.confirmText ?? "Confirm")
                 .onClick(async () => {
+                    this.confirmed = true;
                     this.close();
                     await this.options.onConfirm();
                 });
@@ -724,6 +799,7 @@ class ConfirmModal extends Modal {
 
     onClose() {
         this.contentEl.empty();
+        if (!this.confirmed) this.options.onCancel?.();
     }
 }
 
@@ -868,6 +944,7 @@ class FolderSuggest extends AbstractInputSuggest<TFolder> {
 
 class SymbolAtlasSettingTab extends PluginSettingTab {
     plugin: SymbolAtlasPlugin;
+    private updateNewEntryPreview: (() => void) | null = null;
 
     constructor(app: App, plugin: SymbolAtlasPlugin) {
         super(app, plugin);
@@ -1268,6 +1345,15 @@ class SymbolAtlasSettingTab extends PluginSettingTab {
                 })
             );
         new Setting(containerEl)
+            .setName("Show calendar")
+            .setDesc("A month calendar at the top. Click a day to open its journal entry (or create it); dots show how many symbols you logged.")
+            .addToggle((t) =>
+                t.setValue(settings.sidebarCalendar).onChange(async (value) => {
+                    settings.sidebarCalendar = value;
+                    await this.plugin.saveSettings();
+                })
+            );
+        new Setting(containerEl)
             .setName("Show overview")
             .setDesc("A few totals at the top, plus what you've logged in today's daily note.")
             .addToggle((t) =>
@@ -1316,6 +1402,7 @@ class SymbolAtlasSettingTab extends PluginSettingTab {
                 preview.addClass("mod-warning");
                 return;
             }
+            this.updateNewEntryPreview?.();
             const newest = matched[0];
             preview.setText(
                 `Matches ${matched.length} note${matched.length === 1 ? "" : "s"}. Newest: "${newest.f.basename}" → ${newest.date}`
@@ -1368,12 +1455,109 @@ class SymbolAtlasSettingTab extends PluginSettingTab {
                     button.setButtonText("Copy").onClick(async () => {
                         settings.journalFolder = (dn.folder ?? "").replace(/^\/+|\/+$/g, "");
                         settings.journalDateFormat = dn.format || "YYYY-MM-DD";
+                        if (!settings.journalTemplate && dn.template) settings.journalTemplate = dn.template;
                         await this.plugin.saveSettings();
                         this.render();
                     })
                 );
         }
         updatePreview();
+        this.renderJournalCreation(containerEl);
+    }
+
+    // New entries: where they go, their template, and the calendar.
+    private renderJournalCreation(containerEl: HTMLElement) {
+        const { settings } = this.plugin;
+        containerEl.createEl("h4", { text: "New entries" });
+        containerEl.createEl("p", {
+            cls: "setting-item-description",
+            text:
+                "Symbol Atlas creates and opens journal entries itself (\"Open today's journal entry\", the sidebar calendar), using the settings above and below. It doesn't use or change the Daily notes core plugin, so that's free for other notes.",
+        });
+
+        let where: HTMLElement;
+        const updateWhere = () => {
+            where.empty();
+            const path = newEntryPath(this.plugin, localToday());
+            where.setText(`Today's entry: ${path}`);
+            const ok = newEntriesAreRecognized(this.plugin);
+            where.toggleClass("mod-warning", !ok);
+            if (!ok) {
+                where.appendText(
+                    " — this wouldn't count as a journal entry. Keep the folder inside the daily notes folder, and check the format."
+                );
+            }
+        };
+        const folderSetting = new Setting(containerEl)
+            .setName("New entry folder")
+            .setDesc("Where new entries are created. Leave blank to use the daily notes folder.")
+            .addText((text) => {
+                text.setPlaceholder(settings.journalFolder || "Vault root").setValue(settings.journalNewFolder);
+                const save = async (value: string) => {
+                    settings.journalNewFolder = value.trim().replace(/^\/+|\/+$/g, "");
+                    await this.plugin.saveSettings();
+                    updateWhere();
+                };
+                text.onChange(save);
+                new FolderSuggest(this.app, text.inputEl, (folder) => {
+                    text.setValue(folder.path);
+                    save(folder.path);
+                });
+            });
+        where = folderSetting.descEl.createDiv({ cls: "symbol-atlas-format-preview" });
+        this.updateNewEntryPreview = updateWhere;
+        updateWhere();
+
+        const templateSetting = new Setting(containerEl)
+            .setName("Template")
+            .addText((text) => {
+                text.setPlaceholder("e.g. Templates/Journal.md").setValue(settings.journalTemplate);
+                const save = async (value: string) => {
+                    settings.journalTemplate = value.trim();
+                    await this.plugin.saveSettings();
+                };
+                text.onChange(save);
+                new NoteSuggest(this.app, text.inputEl, (file) => {
+                    text.setValue(file.path);
+                    save(file.path);
+                });
+            });
+        const tdesc = templateSetting.descEl;
+        tdesc.appendText("A note to copy into each new entry. Like Daily notes, it can use ");
+        tdesc.createEl("code", { text: "{{date}}" });
+        tdesc.appendText(", ");
+        tdesc.createEl("code", { text: "{{title}}" });
+        tdesc.appendText(", ");
+        tdesc.createEl("code", { text: "{{time}}" });
+        tdesc.appendText(" and ");
+        tdesc.createEl("code", { text: "{{date:dddd, MMMM D}}" });
+        tdesc.appendText(
+            ". Leave blank to start empty, which lets other plugins fill it (e.g. a Templater folder template). Templater commands in the template are left for Templater."
+        );
+
+        new Setting(containerEl)
+            .setName("Confirm before creating")
+            .setDesc("Ask before creating an entry when you click a day without one in the calendar.")
+            .addToggle((t) =>
+                t.setValue(settings.journalConfirmCreate).onChange(async (value) => {
+                    settings.journalConfirmCreate = value;
+                    await this.plugin.saveSettings();
+                })
+            );
+
+        new Setting(containerEl)
+            .setName("Week starts on")
+            .setDesc("For the sidebar calendar.")
+            .addDropdown((d) =>
+                d
+                    .addOption("monday", "Monday")
+                    .addOption("sunday", "Sunday")
+                    .setValue(settings.calendarWeekStart)
+                    .onChange(async (value) => {
+                        settings.calendarWeekStart = value as "monday" | "sunday";
+                        await this.plugin.saveSettings();
+                    })
+            );
     }
 
     private renderStatToggles(containerEl: HTMLElement) {
@@ -1392,7 +1576,7 @@ class SymbolAtlasSettingTab extends PluginSettingTab {
         containerEl.createEl("h3", { text: "Stats page: each symbol" });
         containerEl.createEl("p", {
             cls: "setting-item-description",
-            text: 'The stats page opens from the sidebar\'s "Open stats" button or the "Open Symbol Atlas stats" command.',
+            text: 'The stats page opens from the sidebar\'s "Stats" button or the "Open Symbol Atlas stats" command.',
         });
         const ss = settings.symbolStats;
         toggle(ss, "inserted", "Insert count", "How many times you've inserted it with the picker or sidebar, and when you last did.");
