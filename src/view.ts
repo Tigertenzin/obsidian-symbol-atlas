@@ -199,6 +199,9 @@ export class SymbolAtlasView extends ItemView {
         };
         button("bar-chart-3", "Stats", "Open the stats page", () => this.plugin.openStatsPage());
         button("telescope", "Explore", "Browse and search every entry", () => this.plugin.openExplorer());
+        if (this.plugin.settings.peopleEnabled) {
+            button("users", "People", "Who you connected with", () => this.plugin.openPeople());
+        }
     }
 
     private loggedThisWeek(stats: JournalStats, today: string): number {
