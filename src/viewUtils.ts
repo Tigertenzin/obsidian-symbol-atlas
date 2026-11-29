@@ -1,5 +1,5 @@
 // Small DOM/navigation helpers shared by the sidebar and the stats page.
-import { App, PaneType, TFile } from "obsidian";
+import { App, Keymap, PaneType, TFile, UserEvent } from "obsidian";
 import type SymbolAtlasPlugin from "../main";
 import type { SymbolEntry } from "./core";
 import { dayNumber, symbolKey } from "./stats";
@@ -42,4 +42,39 @@ export function settingsLink(plugin: SymbolAtlasPlugin, parent: HTMLElement, tex
         evt.preventDefault();
         plugin.openSettings();
     });
+}
+
+// Where to open a note from a page tab: a new tab, unless a modifier asks
+// for a split or window. Opening in place would replace the page.
+export function paneFor(evt: UserEvent): PaneType {
+    const pane = Keymap.isModEvent(evt);
+    return typeof pane === "string" ? pane : "tab";
+}
+
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+// Wraps every case-insensitive match of `q` in the rendered text in <mark>.
+export function highlight(el: HTMLElement, q: string) {
+    const re = new RegExp(escapeRe(q), "gi");
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    const nodes: Text[] = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode as Text);
+    for (const node of nodes) {
+        const text = node.data;
+        re.lastIndex = 0;
+        if (!re.test(text)) continue;
+        re.lastIndex = 0;
+        const frag = document.createDocumentFragment();
+        let last = 0;
+        for (let m = re.exec(text); m; m = re.exec(text)) {
+            frag.append(text.slice(last, m.index));
+            const mark = document.createElement("mark");
+            mark.className = "symbol-atlas-match";
+            mark.textContent = m[0];
+            frag.append(mark);
+            last = m.index + m[0].length;
+        }
+        frag.append(text.slice(last));
+        node.replaceWith(frag);
+    }
 }

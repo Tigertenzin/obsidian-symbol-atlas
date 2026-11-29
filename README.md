@@ -43,6 +43,14 @@ There’s also the option to append a predefined string after the symbol, in my 
   - Step to the previous or next entry with commands.
   - A month calendar in the sidebar: click a day to open (or create) its
     entry; dots show how many symbols you logged, or how much you wrote.
+- **People** (optional): who you connected with, and what you wrote
+  - A page of everyone from your journal, with their icons, like the symbol
+    explorer: pick someone to see every day with them and the paragraphs
+    you wrote about them.
+  - People come from a frontmatter list (e.g. `PersonalConnections`) and
+    from links in "people" paragraphs (entries logged with e.g. 🌐).
+  - Filter by people notes, plain names, or type (from tags like
+    `person/family`). The calendar's hover lists who you saw that day.
 - **Sidebar** for quick inserting
   - A few totals at a glance, plus the symbols you've logged in today's note.
   - Your symbols as a list or a grid of emoji buttons. Tap one to insert it
@@ -212,6 +220,39 @@ The plugin keeps a small index of entries (`symbol-index.json` in the
 plugin folder) and updates it as you edit, so stats stay current without
 re-reading every note.
 
+## People
+
+Turn it on in Settings → Symbol Atlas → People, then open it from the
+sidebar's **People** button or the "Open people" command. Turning it off
+hides the page, button and command, and keeps your settings.
+
+- **People property**: the frontmatter list of who you connected with
+  that day, e.g. `PersonalConnections`. Items can be plain names (`Sam`) or
+  links to people notes (`[[People/Sam Whitfield|Sam]]`).
+- **People folder**: where your people notes are. Plain names match notes
+  here by name or alias, and links to these notes in people paragraphs
+  count too. Notes linked from the property always count as people.
+- **People paragraph symbol**: entries logged with this symbol (default
+  🌐), or a symbol starting with it like 🌐🆙, are where you write about
+  people. Anyone linked in one counts as connected that day, even if they're
+  not in the property.
+- **Icon property** and **Icon image**: the people note property naming
+  their icon (e.g. `pmd_Icon: Breloom`), and where the image is, with
+  `{icon}` for the value, e.g.
+  `09 - Utilities/obsidian stuff/friend icons/{icon}_normal.png`. Leave
+  the image blank if the property holds the image's name or a link to it.
+  People without an icon show their initial.
+- **Type tag prefix**: tags like `person/family` become types to filter by.
+
+Below the settings, a summary shows how many people were found and lists
+icon images that couldn't be found.
+
+On the page, each person shows how many days you connected. Pick someone to
+see those days, newest first, with the people paragraphs that mention them:
+by link, or by name when they're in that day's property ("called mom" for a
+listed `[[Mom]]`). With no one picked, each day lists who you were with and
+all its people paragraphs. Search looks through what you wrote.
+
 ## Next steps / ideas
 
 - Add tag/category fields to symbols for grouping.
@@ -235,6 +276,19 @@ re-reading every note.
 ## Version History
 
 Every version is on the [releases page](https://github.com/Tigertenzin/obsidian-symbol-atlas/releases).
+
+### [v1.6.0](https://github.com/Tigertenzin/obsidian-symbol-atlas/releases/tag/1.6.0): people
+
+- A People page, like the symbol explorer, for everyone in your journal:
+  their icons, how many days you connected, and the people paragraphs you
+  wrote about them. Opens from the sidebar's People button or the "Open
+  people" command.
+- People come from a frontmatter list (e.g. `PersonalConnections`) and
+  from links in paragraphs logged with a people symbol (e.g. 🌐).
+- Filter by people notes, plain names, or type (from `person/…` tags).
+- Hovering a calendar day also lists who you were with.
+- A People tab in settings, with a switch to turn it all off without
+  losing its settings. Off by default.
 
 ### [v1.5.1](https://github.com/Tigertenzin/obsidian-symbol-atlas/releases/tag/1.5.1): settings tabs and calendar dots
 

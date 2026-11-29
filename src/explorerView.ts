@@ -1,4 +1,4 @@
-import { Component, ItemView, Keymap, MarkdownRenderer, PaneType, UserEvent, ViewStateResult, WorkspaceLeaf, setIcon } from "obsidian";
+import { Component, ItemView, MarkdownRenderer, ViewStateResult, WorkspaceLeaf, setIcon } from "obsidian";
 import type SymbolAtlasPlugin from "../main";
 import { SymbolEntry, getEmojiNames } from "./core";
 import {
@@ -13,7 +13,7 @@ import {
     symbolKey,
     weekdayIndex,
 } from "./stats";
-import { daysAgo, graphemeCount, openNote, settingsLink, symbolForKey } from "./viewUtils";
+import { daysAgo, graphemeCount, highlight, openNote, paneFor, settingsLink, symbolForKey } from "./viewUtils";
 
 export const VIEW_TYPE_SYMBOL_EXPLORER = "symbol-atlas-explorer";
 
@@ -620,39 +620,4 @@ function groupRows(rows: Row[]): Group[] {
     const dated = groups.filter((g) => g.date);
     const undated = groups.filter((g) => !g.date).sort((a, b) => a.path.localeCompare(b.path));
     return [...dated, ...undated];
-}
-
-// Where to open a note from this tab: a new tab, unless a modifier asks for
-// a split or window. Opening in place would replace the explorer.
-function paneFor(evt: UserEvent): PaneType {
-    const pane = Keymap.isModEvent(evt);
-    return typeof pane === "string" ? pane : "tab";
-}
-
-const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
-// Wraps every case-insensitive match of `q` in the rendered text in <mark>.
-function highlight(el: HTMLElement, q: string) {
-    const re = new RegExp(escapeRe(q), "gi");
-    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-    const nodes: Text[] = [];
-    while (walker.nextNode()) nodes.push(walker.currentNode as Text);
-    for (const node of nodes) {
-        const text = node.data;
-        re.lastIndex = 0;
-        if (!re.test(text)) continue;
-        re.lastIndex = 0;
-        const frag = document.createDocumentFragment();
-        let last = 0;
-        for (let m = re.exec(text); m; m = re.exec(text)) {
-            frag.append(text.slice(last, m.index));
-            const mark = document.createElement("mark");
-            mark.className = "symbol-atlas-match";
-            mark.textContent = m[0];
-            frag.append(mark);
-            last = m.index + m[0].length;
-        }
-        frag.append(text.slice(last));
-        node.replaceWith(frag);
-    }
 }

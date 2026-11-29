@@ -105,6 +105,11 @@ export class JournalCalendar {
         } else if (hasEntry) {
             label += "\nNo symbols logged";
         }
+        if (this.plugin.settings.peopleEnabled) {
+            const people = this.plugin.getPeople();
+            const names = (people.dayPeople.get(date) ?? []).map((k) => people.people.get(k)?.name).filter(Boolean);
+            if (names.length > 0) label += `\nWith ${names.join(", ")}`;
+        }
         if (hasEntry) {
             label += `\n${words.toLocaleString()} word${words === 1 ? "" : "s"}`;
         } else {

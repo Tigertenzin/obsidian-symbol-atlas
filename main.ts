@@ -34,16 +34,20 @@ import {
 import { SymbolExplorerView, VIEW_TYPE_SYMBOL_EXPLORER } from "./src/explorerView";
 import { SymbolIndex } from "./src/indexer";
 import { activeEntryDate, adjacentEntry, newEntriesAreRecognized, newEntryPath, openEntry } from "./src/journal";
+import { PeopleStats } from "./src/people";
+import { buildPeople, iconOf, inPeopleFolder } from "./src/peopleData";
+import { SymbolPeopleView, VIEW_TYPE_SYMBOL_PEOPLE } from "./src/peopleView";
 import { JournalStats, aggregate, compileDateFormat, journalDater, localToday } from "./src/stats";
 import { SymbolAtlasStatsView, VIEW_TYPE_SYMBOL_STATS } from "./src/statsView";
 import { SidebarLayout, SymbolAtlasView, VIEW_TYPE_SYMBOL_ATLAS } from "./src/view";
 
 type SortMode = "recent" | "alpha";
-type SettingsTabId = "symbols" | "sidebar" | "journal" | "stats";
+type SettingsTabId = "symbols" | "sidebar" | "journal" | "people" | "stats";
 const SETTINGS_TABS: [SettingsTabId, string][] = [
     ["symbols", "Symbols"],
     ["sidebar", "Sidebar & calendar"],
     ["journal", "Journal"],
+    ["people", "People"],
     ["stats", "Stats page"],
 ];
 type SymbolSource = "manual" | "note";
@@ -69,6 +73,14 @@ interface SymbolAtlasSettings {
     calendarDots: "symbols" | "words"; // what each calendar dot stands for
     calendarWordsPerDot: number;
     sidebarCalendar: boolean; // month calendar at the top of the sidebar
+    // People page. Turning it off keeps the rest of these settings.
+    peopleEnabled: boolean;
+    peopleProperty: string; // frontmatter list of people, e.g. PersonalConnections
+    peopleFolder: string; // where people notes live; "" = only notes linked from the property
+    peopleMarker: string; // symbol that starts a "people" paragraph, e.g. 🌐
+    peopleIconProperty: string; // frontmatter property naming a person's icon
+    peopleIconPath: string; // image path with {icon}, e.g. "Icons/{icon}_normal.png"
+    peopleTypePrefix: string; // tag prefix for person types, e.g. "person/"
     symbolStats: SymbolStatToggles;
     recentEntriesCount: number;
     journalStats: JournalStatToggles;
@@ -122,6 +134,13 @@ const DEFAULT_SETTINGS: SymbolAtlasSettings = {
     calendarDots: "symbols",
     calendarWordsPerDot: 250,
     sidebarCalendar: true,
+    peopleEnabled: false,
+    peopleProperty: "PersonalConnections",
+    peopleFolder: "",
+    peopleMarker: "🌐",
+    peopleIconProperty: "pmd_Icon",
+    peopleIconPath: "",
+    peopleTypePrefix: "person/",
     symbolStats: {
         inserted: true,
         vaultCount: true,
@@ -156,6 +175,7 @@ export default class SymbolAtlasPlugin extends Plugin {
     settings: SymbolAtlasSettings;
     index: SymbolIndex;
     private statsCache: JournalStats | null = null;
+    private peopleCache: PeopleStats | null = null;
     private rebuildTimer: number | null = null;
     private syncDebounceTimer: number | null = null;
     private syncInFlight = false;
@@ -181,6 +201,14 @@ export default class SymbolAtlasPlugin extends Plugin {
         // and hovered days in the sidebar calendar.
         this.registerHoverLinkSource(VIEW_TYPE_SYMBOL_EXPLORER, {
             display: "Symbol explorer",
+            defaultMod: true,
+        });
+        this.registerView(
+            VIEW_TYPE_SYMBOL_PEOPLE,
+            (leaf) => new SymbolPeopleView(leaf, this)
+        );
+        this.registerHoverLinkSource(VIEW_TYPE_SYMBOL_PEOPLE, {
+            display: "Symbol Atlas people",
             defaultMod: true,
         });
         this.registerHoverLinkSource(VIEW_TYPE_SYMBOL_ATLAS, {
@@ -291,6 +319,17 @@ export default class SymbolAtlasPlugin extends Plugin {
         });
 
         this.addCommand({
+            id: "open-symbol-atlas-people",
+            name: "Open people",
+            icon: "users",
+            checkCallback: (checking) => {
+                if (!this.settings.peopleEnabled) return false;
+                if (!checking) this.openPeople();
+                return true;
+            },
+        });
+
+        this.addCommand({
             id: "sync-symbol-atlas-from-note",
             name: "Sync symbols from source note",
             icon: "refresh-cw",
@@ -357,6 +396,7 @@ export default class SymbolAtlasPlugin extends Plugin {
     async saveSettings() {
         await this.saveData(this.settings);
         this.statsCache = null;
+        this.peopleCache = null;
         // Entries are found by their suffix, so a new suffix means re-reading
         // notes. Debounced: this runs on every keystroke in that setting.
         if (this.index?.ready && this.settings.symbolSuffix.trim() !== this.index.indexedSuffix) {
@@ -371,7 +411,15 @@ export default class SymbolAtlasPlugin extends Plugin {
 
     onIndexUpdated() {
         this.statsCache = null;
+        this.peopleCache = null;
         this.refreshViews();
+    }
+
+    // Who you connected with on each journal day (see src/people.ts),
+    // recomputed only after the index or the settings change.
+    getPeople(): PeopleStats {
+        if (!this.peopleCache) this.peopleCache = buildPeople(this);
+        return this.peopleCache;
     }
 
     // Journal statistics over the current index, recomputed only after the
@@ -422,6 +470,9 @@ export default class SymbolAtlasPlugin extends Plugin {
         }
         for (const leaf of this.app.workspace.getLeavesOfType(VIEW_TYPE_SYMBOL_EXPLORER)) {
             if (leaf.view instanceof SymbolExplorerView) leaf.view.refresh();
+        }
+        for (const leaf of this.app.workspace.getLeavesOfType(VIEW_TYPE_SYMBOL_PEOPLE)) {
+            if (leaf.view instanceof SymbolPeopleView) leaf.view.refresh();
         }
     }
 
@@ -485,6 +536,25 @@ export default class SymbolAtlasPlugin extends Plugin {
             });
         } else if (symbol !== undefined && leaf.view instanceof SymbolExplorerView) {
             leaf.view.select(symbol, false);
+        }
+        await workspace.revealLeaf(leaf);
+        workspace.setActiveLeaf(leaf, { focus: true });
+    }
+
+    // Opens the people page as a tab, reusing an open one; `person` selects
+    // someone (a person key from getPeople()).
+    async openPeople(person?: string) {
+        const { workspace } = this.app;
+        let leaf = workspace.getLeavesOfType(VIEW_TYPE_SYMBOL_PEOPLE)[0];
+        if (!leaf) {
+            leaf = workspace.getLeaf("tab");
+            await leaf.setViewState({
+                type: VIEW_TYPE_SYMBOL_PEOPLE,
+                active: true,
+                state: person === undefined ? {} : { person },
+            });
+        } else if (person !== undefined && leaf.view instanceof SymbolPeopleView) {
+            leaf.view.select(person, false);
         }
         await workspace.revealLeaf(leaf);
         workspace.setActiveLeaf(leaf, { focus: true });
@@ -1001,6 +1071,9 @@ class SymbolAtlasSettingTab extends PluginSettingTab {
                 break;
             case "journal":
                 this.renderJournalSettings(containerEl);
+                break;
+            case "people":
+                this.renderPeopleSettings(containerEl);
                 break;
             case "stats":
                 this.renderStatToggles(containerEl);
@@ -1638,6 +1711,149 @@ class SymbolAtlasSettingTab extends PluginSettingTab {
                 })
             );
 
+    }
+
+    // People page: the master switch, and where people come from.
+    private renderPeopleSettings(containerEl: HTMLElement) {
+        const { settings } = this.plugin;
+        containerEl.createEl("p", {
+            cls: "setting-item-description",
+            text:
+                "A page for the people in your journal, like the symbol explorer: who you connected with, when, and what you wrote about them. Opens from the sidebar's \"People\" button or the \"Open people\" command.",
+        });
+        new Setting(containerEl)
+            .setName("Enable people")
+            .setDesc("Turning this off hides the page, its button and command, and keeps the settings below for later.")
+            .addToggle((t) =>
+                t.setValue(settings.peopleEnabled).onChange(async (value) => {
+                    settings.peopleEnabled = value;
+                    await this.plugin.saveSettings();
+                    this.render();
+                })
+            );
+        if (!settings.peopleEnabled) return;
+
+        let summary: HTMLElement;
+        let timer: number | null = null;
+        const updateSummary = () => {
+            if (timer !== null) window.clearTimeout(timer);
+            timer = window.setTimeout(() => {
+                timer = null;
+                this.renderPeopleSummary(summary);
+            }, 300);
+        };
+        const text = (
+            name: string,
+            desc: string | DocumentFragment,
+            key: "peopleProperty" | "peopleMarker" | "peopleIconProperty" | "peopleTypePrefix" | "peopleIconPath",
+            placeholder: string,
+            wide = false
+        ) =>
+            new Setting(containerEl)
+                .setName(name)
+                .setDesc(desc)
+                .addText((t) => {
+                    if (wide) this.wide(t);
+                    t.setPlaceholder(placeholder)
+                        .setValue(settings[key])
+                        .onChange(async (value) => {
+                            settings[key] = key === "peopleIconPath" ? value.trim().replace(/^\/+/, "") : value.trim();
+                            await this.plugin.saveSettings();
+                            updateSummary();
+                        });
+                });
+
+        text(
+            "People property",
+            "The frontmatter list of who you connected with that day. Items can be plain names or links to people notes.",
+            "peopleProperty",
+            "PersonalConnections"
+        );
+
+        new Setting(containerEl)
+            .setName("People folder")
+            .setDesc(
+                "Where your people notes are. Plain names in the property match notes here (or their aliases), and links to these notes in people paragraphs count too. Notes linked from the property always count as people."
+            )
+            .addText((t) => {
+                this.wide(t).setPlaceholder("e.g. People").setValue(settings.peopleFolder);
+                const save = async (value: string) => {
+                    settings.peopleFolder = value.trim().replace(/^\/+|\/+$/g, "");
+                    await this.plugin.saveSettings();
+                    updateSummary();
+                };
+                t.onChange(save);
+                new FolderSuggest(this.app, t.inputEl, (folder) => {
+                    t.setValue(folder.path);
+                    save(folder.path);
+                });
+            });
+
+        text(
+            "People paragraph symbol",
+            "Entries logged with this symbol (or a symbol starting with it, like 🌐🆙) are where you write about people. People linked in them count as connected that day.",
+            "peopleMarker",
+            "🌐"
+        );
+        text("Icon property", "The frontmatter property on a people note that names their icon.", "peopleIconProperty", "pmd_Icon");
+        const iconDesc = createFragment((f) => {
+            f.appendText("Where the icon image is, with ");
+            f.createEl("code", { text: "{icon}" });
+            f.appendText(" standing for the icon property's value, e.g. ");
+            f.createEl("code", { text: "Icons/{icon}_normal.png" });
+            f.appendText(". Leave blank if the property holds the image's own name or a link to it.");
+        });
+        text("Icon image", iconDesc, "peopleIconPath", "Icons/{icon}_normal.png", true);
+        text(
+            "Type tag prefix",
+            "Tags on people notes under this prefix become types to filter by, e.g. person/family is \"family\". Leave blank to turn types off.",
+            "peopleTypePrefix",
+            "person/"
+        );
+
+        summary = containerEl.createDiv({ cls: "setting-item-description symbol-atlas-format-preview" });
+        this.renderPeopleSummary(summary);
+    }
+
+    // A quick check of the people settings: how many people were found, and
+    // whether their icons resolve.
+    private renderPeopleSummary(el: HTMLElement) {
+        el.empty();
+        el.removeClass("mod-warning");
+        if (!this.plugin.index.ready) {
+            el.setText("Indexing notes…");
+            return;
+        }
+        const { people, dayPeople } = this.plugin.getPeople();
+        if (people.size === 0) {
+            el.addClass("mod-warning");
+            el.setText("No people found yet. Check the property name and your journal settings.");
+            return;
+        }
+        let withNote = 0;
+        let withIcon = 0;
+        const missing: string[] = [];
+        for (const p of people.values()) {
+            if (!p.path) continue;
+            withNote++;
+            const icon = iconOf(this.plugin, p.path);
+            if (icon?.file) withIcon++;
+            else if (icon) missing.push(`${p.name} ("${icon.value}")`);
+        }
+        const folderNotes = this.app.vault.getMarkdownFiles().filter((f) => inPeopleFolder(this.plugin, f.path)).length;
+        const parts = [
+            `Found ${people.size} ${people.size === 1 ? "person" : "people"} on ${dayPeople.size} journal ${dayPeople.size === 1 ? "day" : "days"}`,
+            `${withNote} with a note`,
+            `${withIcon} with an icon`,
+        ];
+        if (this.plugin.settings.peopleFolder) parts.push(`${folderNotes} notes in the people folder`);
+        el.setText(parts.join(" · ") + ".");
+        if (missing.length > 0) {
+            const warn = el.createDiv({ cls: "mod-warning" });
+            warn.setText(
+                `Icon image not found for ${missing.length}: ${missing.slice(0, 5).join(", ")}${missing.length > 5 ? ", …" : ""}.`
+            );
+        }
     }
 
     private renderStatToggles(containerEl: HTMLElement) {
