@@ -33,8 +33,11 @@ export class JournalCalendar {
         const [year, month] = this.month.split("-").map(Number);
 
         const head = el.createDiv({ cls: "symbol-atlas-cal-head" });
-        const title = head.createDiv({ cls: "symbol-atlas-cal-title" });
-        title.createSpan({ cls: "symbol-atlas-cal-month", text: MONTH_NAMES[month - 1] });
+        const title = head.createDiv({
+            cls: "symbol-atlas-cal-title",
+            attr: { "aria-label": `${MONTH_NAMES[month - 1]} ${year}` },
+        });
+        title.createSpan({ cls: "symbol-atlas-cal-month", text: MONTH_NAMES[month - 1].slice(0, 3) });
         title.createSpan({ cls: "symbol-atlas-cal-year", text: ` ${year}` });
         const nav = head.createDiv({ cls: "symbol-atlas-cal-nav" });
         const navButton = (icon: string, label: string, onClick: () => void) => {
