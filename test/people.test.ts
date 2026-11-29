@@ -1,8 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import type { PeopleNoteInput, PeopleResolver } from "../src/people.ts";
 import {
-    PeopleNoteInput,
-    PeopleResolver,
     aggregatePeople,
     connectionValues,
     iconPath,
@@ -10,7 +9,7 @@ import {
     mentionsName,
     parseConnection,
     personTypes,
-} from "../src/people";
+} from "../src/people.ts";
 
 test("parseConnection: plain names and links, quoted or not", () => {
     assert.deepEqual(parseConnection("Sam"), { target: null, display: "Sam" });
