@@ -277,6 +277,18 @@ all its people paragraphs. Search looks through what you wrote.
 
 Every version is on the [releases page](https://github.com/Tigertenzin/obsidian-symbol-atlas/releases).
 
+### [v1.6.2](https://github.com/Tigertenzin/obsidian-symbol-atlas/releases/tag/1.6.2): calendar, take two
+
+- The sidebar calendar is now built from the Calendar plugin's own markup
+  and styles, so themes that restyle that plugin (dot colors, today's box,
+  the header) restyle this one the same way.
+- Word-count dots use that plugin's word count and rounding (one dot per
+  full "words per dot", at least one for any entry), so with the same
+  setting the dots match it day for day. Hover text still shows the
+  Obsidian-style word count.
+- Always six weeks per month, like the plugin.
+- In narrow sidebars, dots stay on one line instead of stacking.
+
 ### [v1.6.1](https://github.com/Tigertenzin/obsidian-symbol-atlas/releases/tag/1.6.1): calendar look
 
 - The sidebar calendar now matches the Calendar plugin's sizing: bigger

@@ -5,6 +5,7 @@ import {
     coOccurrences,
     compareWindows,
     compileDateFormat,
+    calendarWordCount,
     countWords,
     coverage,
     dormantSymbols,
@@ -235,4 +236,14 @@ test("aggregate: dayWords sums words per journal date", () => {
         ["2026-10-05", 150],
         ["2026-10-06", 0],
     ]);
+});
+
+test("calendarWordCount: the Calendar plugin's count, frontmatter and dashes included", () => {
+    assert.equal(calendarWordCount(""), 0);
+    // "---", "a", "b", "---", "-", "hello", "world", "7.5"
+    assert.equal(calendarWordCount("---\na: b\n---\n- 🧭:: hello world 7.5"), 8);
+    assert.equal(calendarWordCount("café naïve x-ray 1,000"), 4);
+    assert.equal(calendarWordCount("1x2 a.b"), 3); // "1x2", "a", "b"
+    // The plugin's quirk: Han characters aren't counted.
+    assert.equal(calendarWordCount("日本語"), 0);
 });

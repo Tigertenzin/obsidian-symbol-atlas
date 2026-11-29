@@ -837,85 +837,220 @@
     display: none;
 }
 
-/* Sidebar journal calendar. Sizes follow the Calendar plugin's, so the two
-   look alike: em-based on the UI's base size, 4px dots on an 8px pitch that
-   wrap to a second row rather than shrink. */
+/* Sidebar journal calendar. The Calendar plugin's own styles, scoped here;
+   the markup matches that plugin's, so a theme's #calendar-container rules
+   (which are more specific) restyle both calendars alike. */
 
 .symbol-atlas-calendar {
-    --symbol-atlas-cal-dot: var(--text-muted);
-    display: flex;
-    flex-direction: column;
     min-width: 0;
     max-width: 100%;
     font-size: var(--font-ui-medium);
     container-type: inline-size;
 }
 
-.symbol-atlas-cal-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--size-2-1) var(--size-4-1);
-    margin: 0.6em 0 1em;
+.symbol-atlas-calendar .container {
+    --color-background-heading: transparent;
+    --color-background-day: transparent;
+    --color-background-weeknum: transparent;
+    --color-background-weekend: transparent;
+    --color-dot: var(--text-muted);
+    --color-arrow: var(--text-muted);
+    --color-button: var(--text-muted);
+    --color-text-title: var(--text-normal);
+    --color-text-heading: var(--text-muted);
+    --color-text-day: var(--text-normal);
+    --color-text-today: var(--interactive-accent);
+    --color-text-weeknum: var(--text-muted);
     padding: 0 8px;
 }
 
-.symbol-atlas-cal-title {
-    min-width: 0;
+.symbol-atlas-calendar .container.is-mobile {
+    padding: 0;
+}
+
+.symbol-atlas-calendar .nav {
+    align-items: center;
+    display: flex;
+    margin: 0.6em 0 1em;
+    padding: 0 8px;
+    width: 100%;
+}
+
+.symbol-atlas-calendar .nav.is-mobile {
+    padding: 0;
+}
+
+.symbol-atlas-calendar .title {
+    color: var(--color-text-title);
     font-size: 1.5em;
-    line-height: 1.3;
-    font-weight: var(--font-bold);
-    overflow-wrap: anywhere;
+    margin: 0;
 }
 
-.symbol-atlas-cal-month {
+.symbol-atlas-calendar .is-mobile .title {
+    font-size: 1.3em;
+}
+
+.symbol-atlas-calendar .month {
     font-weight: 500;
+    text-transform: capitalize;
 }
 
-.symbol-atlas-cal-year {
+.symbol-atlas-calendar .year {
     color: var(--interactive-accent);
 }
 
-.symbol-atlas-cal-nav {
+.symbol-atlas-calendar .right-nav {
     display: flex;
-    align-items: center;
+    justify-content: center;
     margin-left: auto;
 }
 
-.symbol-atlas-cal-nav .clickable-icon {
-    padding: 0;
-    width: 24px;
-    justify-content: center;
+.symbol-atlas-calendar .reset-button {
+    cursor: pointer;
+    border-radius: 4px;
     color: var(--text-muted);
-}
-
-.symbol-atlas-cal-nav .clickable-icon svg {
-    width: 16px;
-    height: 16px;
-    stroke-width: 3px;
-}
-
-.symbol-atlas-cal-nav .clickable-icon.symbol-atlas-cal-today {
-    width: auto;
-    margin: 0 4px;
-    padding: 0 4px;
     font-size: 0.7em;
     font-weight: 600;
     letter-spacing: 1px;
+    margin: 0 4px;
+    padding: 0px 4px;
     text-transform: uppercase;
 }
 
+.symbol-atlas-calendar .is-mobile .reset-button {
+    display: none;
+}
+
+.symbol-atlas-calendar .arrow {
+    align-items: center;
+    cursor: pointer;
+    display: flex;
+    justify-content: center;
+    width: 24px;
+}
+
+.symbol-atlas-calendar .arrow.is-mobile {
+    width: 32px;
+}
+
+.symbol-atlas-calendar .arrow.right {
+    transform: rotate(180deg);
+}
+
+.symbol-atlas-calendar .arrow svg {
+    color: var(--color-arrow);
+    height: 16px;
+    width: 16px;
+}
+
+.symbol-atlas-calendar .calendar {
+    border-collapse: collapse;
+    width: 100%;
+}
+
+.symbol-atlas-calendar th {
+    background-color: var(--color-background-heading);
+    color: var(--color-text-heading);
+    font-size: 0.6em;
+    letter-spacing: 1px;
+    padding: 4px;
+    text-align: center;
+    text-transform: uppercase;
+}
+
+.symbol-atlas-calendar .weekend {
+    background-color: var(--color-background-weekend);
+}
+
+.symbol-atlas-calendar .day {
+    background-color: var(--color-background-day);
+    border-radius: 4px;
+    color: var(--color-text-day);
+    cursor: pointer;
+    font-size: 0.8em;
+    height: 100%;
+    padding: 4px;
+    position: relative;
+    text-align: center;
+    transition: background-color 0.1s ease-in, color 0.1s ease-in;
+    vertical-align: baseline;
+}
+
+.symbol-atlas-calendar .day:hover {
+    background-color: var(--interactive-hover);
+}
+
+.symbol-atlas-calendar .day.active:hover {
+    background-color: var(--interactive-accent-hover);
+}
+
+.symbol-atlas-calendar .adjacent-month {
+    opacity: 0.25;
+}
+
+.symbol-atlas-calendar .today {
+    color: var(--color-text-today);
+}
+
+.symbol-atlas-calendar .day:active,
+.symbol-atlas-calendar .active,
+.symbol-atlas-calendar .active.today {
+    color: var(--text-on-accent);
+    background-color: var(--interactive-accent);
+}
+
+.symbol-atlas-calendar .dot-container {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    line-height: 6px;
+    min-height: 6px;
+}
+
+.symbol-atlas-calendar .dot,
+.symbol-atlas-calendar .hollow {
+    display: inline-block;
+    height: 6px;
+    width: 6px;
+    margin: 0 1px;
+}
+
+.symbol-atlas-calendar .filled {
+    fill: var(--color-dot);
+}
+
+.symbol-atlas-calendar .active.filled {
+    fill: var(--text-on-accent);
+}
+
+.symbol-atlas-calendar .hollow {
+    fill: none;
+    stroke: var(--color-dot);
+}
+
+.symbol-atlas-calendar .active.hollow {
+    fill: none;
+    stroke: var(--text-on-accent);
+}
+
+/* The plugin marks dots on the selected day "active"; here the day is. */
+.symbol-atlas-calendar .day.active .filled {
+    fill: var(--text-on-accent);
+}
+
+.symbol-atlas-calendar .day.active .hollow {
+    stroke: var(--text-on-accent);
+}
+
+/* Additions for narrow sidebars, where the plugin itself stacks dots and runs
+   off the edge: one-letter weekdays, no side padding, dots kept on one line
+   (smaller), then a smaller title and no "Today". The id makes these win
+   over a theme's #calendar-container rules. */
 .symbol-atlas-cal-weekday-short {
     display: none;
 }
 
-/* Narrow sidebar: a smaller title and one-letter weekdays. */
 @container (max-width: 210px) {
-    .symbol-atlas-cal-title {
-        font-size: 1.25em;
-    }
-
     .symbol-atlas-cal-weekday-long {
         display: none;
     }
@@ -923,121 +1058,43 @@
     .symbol-atlas-cal-weekday-short {
         display: inline;
     }
+
+    .symbol-atlas-calendar #calendar-container,
+    .symbol-atlas-calendar #calendar-container .nav {
+        padding-left: 0;
+        padding-right: 0;
+    }
+
+    .symbol-atlas-calendar #calendar-container th,
+    .symbol-atlas-calendar #calendar-container td,
+    .symbol-atlas-calendar #calendar-container .day {
+        width: auto;
+        padding-left: 0;
+        padding-right: 0;
+        letter-spacing: 0;
+    }
+
+    .symbol-atlas-calendar #calendar-container .dot-container {
+        flex-wrap: nowrap;
+    }
+
+    .symbol-atlas-calendar #calendar-container .dot,
+    .symbol-atlas-calendar #calendar-container .hollow {
+        flex: 0 1 4px;
+        min-width: 2px;
+        width: 4px;
+        height: 4px;
+        margin: 1px 0;
+    }
 }
 
-/* Very narrow sidebar: drop "Today" so the month arrows still fit. */
-@container (max-width: 130px) {
-    .symbol-atlas-cal-today {
+@container (max-width: 160px) {
+    .symbol-atlas-calendar #calendar-container .title {
+        font-size: 1.2em;
+    }
+
+    .symbol-atlas-calendar #calendar-container .reset-button {
         display: none;
-    }
-}
-
-.symbol-atlas-cal-grid {
-    display: grid;
-    /* minmax(0, …) lets the columns shrink below their content's width. */
-    grid-template-columns: repeat(7, minmax(0, 1fr));
-    gap: 2px;
-}
-
-.symbol-atlas-cal-weekday {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: clip;
-    text-align: center;
-    color: var(--text-muted);
-    font-size: 0.6em;
-    font-weight: var(--font-bold);
-    letter-spacing: 1px;
-    text-transform: uppercase;
-    padding: 4px 0;
-}
-
-/* Specific enough to beat Obsidian's default button look. */
-.symbol-atlas-calendar button.symbol-atlas-cal-day {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: flex-start;
-    width: auto;
-    min-width: 0;
-    height: auto;
-    padding: 4px;
-    overflow: hidden;
-    background: transparent;
-    border: none;
-    box-shadow: none;
-    border-radius: 4px;
-    font-size: 0.8em;
-    line-height: 1.3;
-    font-weight: normal;
-    color: var(--text-normal);
-    font-variant-numeric: tabular-nums;
-    transition: background-color 0.1s ease-in, color 0.1s ease-in;
-}
-
-.symbol-atlas-calendar button.symbol-atlas-cal-day:hover {
-    background: var(--interactive-hover);
-}
-
-.symbol-atlas-calendar button.symbol-atlas-cal-day.is-other-month {
-    opacity: 0.25;
-}
-
-.symbol-atlas-cal-day.is-today .symbol-atlas-cal-num {
-    color: var(--interactive-accent);
-}
-
-.symbol-atlas-calendar button.symbol-atlas-cal-day.is-active,
-.symbol-atlas-calendar button.symbol-atlas-cal-day:active {
-    background: var(--interactive-accent);
-    color: var(--text-on-accent);
-}
-
-.symbol-atlas-calendar button.symbol-atlas-cal-day.is-active:hover {
-    background: var(--interactive-accent-hover);
-}
-
-.symbol-atlas-cal-day.is-active .symbol-atlas-cal-num {
-    color: var(--text-on-accent);
-}
-
-.symbol-atlas-cal-dots {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    width: 100%;
-    min-height: 6px;
-    line-height: 6px;
-}
-
-/* A 4px dot in a 6px box, 1px apart: the Calendar plugin's dot. */
-.symbol-atlas-cal-dot {
-    flex: none;
-    width: 4px;
-    height: 4px;
-    margin: 1px 2px;
-    border-radius: 50%;
-    background: var(--symbol-atlas-cal-dot);
-}
-
-.symbol-atlas-cal-dot.is-hollow {
-    background: transparent;
-    box-shadow: inset 0 0 0 1px var(--symbol-atlas-cal-dot);
-}
-
-.symbol-atlas-cal-day.is-active {
-    --symbol-atlas-cal-dot: var(--text-on-accent);
-}
-
-/* Narrow sidebar: tighter days and dots, so dots still sit three to a row.
-   (After the rules above, so it wins.) */
-@container (max-width: 210px) {
-    .symbol-atlas-calendar button.symbol-atlas-cal-day {
-        padding: 4px 0;
-    }
-
-    .symbol-atlas-cal-dot {
-        margin: 1px;
     }
 }
 
