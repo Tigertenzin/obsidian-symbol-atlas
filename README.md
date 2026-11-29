@@ -277,6 +277,14 @@ all its people paragraphs. Search looks through what you wrote.
 
 Every version is on the [releases page](https://github.com/Tigertenzin/obsidian-symbol-atlas/releases).
 
+### [v1.6.1](https://github.com/Tigertenzin/obsidian-symbol-atlas/releases/tag/1.6.1): calendar look
+
+- The sidebar calendar now matches the Calendar plugin's sizing: bigger
+  title with a short month name, bolder arrows, the same day spacing, and
+  full-size dots that wrap to a second row instead of shrinking.
+- Dots use the muted text color; days from other months are faded out.
+- In narrow sidebars, dots pack closer so they still fit three to a row.
+
 ### [v1.6.0](https://github.com/Tigertenzin/obsidian-symbol-atlas/releases/tag/1.6.0): people
 
 - A People page, like the symbol explorer, for everyone in your journal:
