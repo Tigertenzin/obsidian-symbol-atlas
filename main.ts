@@ -1490,7 +1490,7 @@ class SymbolAtlasSettingTab extends PluginSettingTab {
             );
         new Setting(containerEl)
             .setName("Calendar dots show")
-            .setDesc("Up to five dots under each day. A hollow dot means the entry exists but has nothing to count.")
+            .setDesc("Up to five dots under each day. With symbols, a hollow dot means the entry has none.")
             .addDropdown((d) =>
                 d
                     .addOption("symbols", "Different symbols logged")
@@ -1506,7 +1506,7 @@ class SymbolAtlasSettingTab extends PluginSettingTab {
             new Setting(containerEl)
                 .setName("Words per dot")
                 .setDesc(
-                    `One dot for every ${settings.calendarWordsPerDot} words (or part of it), so five dots means ${4 * settings.calendarWordsPerDot + 1} words or more. Frontmatter, code blocks, comments and the symbols themselves aren't counted.`
+                    `One dot for every full ${settings.calendarWordsPerDot} words, like the Calendar plugin: any entry gets at least one, and five dots means ${5 * settings.calendarWordsPerDot} words or more. Frontmatter, code blocks, comments and the symbols themselves aren't counted.`
                 )
                 .addText((text) => {
                     text.inputEl.type = "number";
