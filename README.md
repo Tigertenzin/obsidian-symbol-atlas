@@ -277,6 +277,15 @@ all its people paragraphs. Search looks through what you wrote.
 
 Every version is on the [releases page](https://github.com/Tigertenzin/obsidian-symbol-atlas/releases).
 
+### [v1.6.3](https://github.com/Tigertenzin/obsidian-symbol-atlas/releases/tag/1.6.3): page text follows your font size
+
+- The stats, explorer, and people pages now use the font size from
+  Settings → Appearance → Font size, the same size as your notes, instead
+  of Obsidian's fixed interface size. Mention text on the explorer and
+  people pages is exactly note-sized, and labels, chips, and headings scale
+  with it.
+- The sidebar keeps the interface font size, like the file explorer.
+
 ### [v1.6.2](https://github.com/Tigertenzin/obsidian-symbol-atlas/releases/tag/1.6.2): calendar, take two
 
 - The sidebar calendar is now built from the Calendar plugin's own markup
