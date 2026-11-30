@@ -69,14 +69,14 @@
 }
 
 .symbol-atlas-tile-value {
-    font-size: var(--font-ui-medium);
+    font-size: var(--sa-font-medium, var(--font-ui-medium));
     font-weight: var(--font-semibold);
     font-variant-numeric: tabular-nums;
 }
 
 .symbol-atlas-tile-label {
     color: var(--text-muted);
-    font-size: var(--font-ui-smaller);
+    font-size: var(--sa-font-smaller, var(--font-ui-smaller));
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -91,7 +91,7 @@
 
 .symbol-atlas-chip-label {
     color: var(--text-muted);
-    font-size: var(--font-ui-smaller);
+    font-size: var(--sa-font-smaller, var(--font-ui-smaller));
     margin-right: var(--size-4-1);
 }
 
@@ -112,7 +112,7 @@
 
 .symbol-atlas-meta {
     color: var(--text-muted);
-    font-size: var(--font-ui-smaller);
+    font-size: var(--sa-font-smaller, var(--font-ui-smaller));
 }
 
 .symbol-atlas-source {
@@ -214,13 +214,13 @@
 
 .symbol-atlas-block-title {
     color: var(--text-muted);
-    font-size: var(--font-ui-smaller);
+    font-size: var(--sa-font-smaller, var(--font-ui-smaller));
     text-transform: uppercase;
     letter-spacing: 0.04em;
 }
 
 .symbol-atlas-heatmap-select {
-    font-size: var(--font-ui-smaller);
+    font-size: var(--sa-font-smaller, var(--font-ui-smaller));
     max-width: 60%;
 }
 
@@ -343,7 +343,7 @@
     margin-top: var(--size-2-1);
     padding-left: var(--size-4-2);
     border-left: 2px solid var(--background-modifier-border);
-    font-size: var(--font-ui-smaller);
+    font-size: var(--sa-font-smaller, var(--font-ui-smaller));
 }
 
 .symbol-atlas-entry {
@@ -422,11 +422,24 @@
     background: var(--background-modifier-hover);
 }
 
+/* Main-area pages (stats, explorer, people) follow the note text size from
+   Settings → Appearance → Font size, not the interface size the sidebar
+   uses. Shared rules read these --sa-font-* sizes and fall back to
+   Obsidian's interface sizes everywhere else (sidebar, modals). */
+
+.symbol-atlas-stats-page,
+.symbol-atlas-explorer-page {
+    --sa-font-smaller: calc(var(--font-text-size) * 0.75);
+    --sa-font-small: calc(var(--font-text-size) * 0.875);
+    --sa-font-medium: var(--font-text-size);
+    --sa-font-large: calc(var(--font-text-size) * 1.25);
+}
+
 /* Stats page (main-area tab) */
 
 .symbol-atlas-stats-page {
     container-type: inline-size;
-    font-size: var(--font-ui-small);
+    font-size: var(--font-text-size);
     display: flex;
     flex-direction: column;
     gap: var(--size-4-3);
@@ -539,7 +552,7 @@
 
 .symbol-atlas-fact-label {
     color: var(--text-muted);
-    font-size: var(--font-ui-smaller);
+    font-size: var(--sa-font-smaller, var(--font-ui-smaller));
 }
 
 .symbol-atlas-bars.is-large {
@@ -554,7 +567,7 @@
 }
 
 .symbol-atlas-card .symbol-atlas-entries {
-    font-size: var(--font-ui-small);
+    font-size: var(--sa-font-small, var(--font-ui-small));
 }
 
 /* Side by side, or stacked when the sidebar is too narrow for both. */
@@ -570,7 +583,7 @@
 
 .symbol-atlas-explorer-page {
     container-type: inline-size;
-    font-size: var(--font-ui-small);
+    font-size: var(--font-text-size);
 }
 
 .symbol-atlas-explorer {
@@ -637,7 +650,7 @@
 .symbol-atlas-segmented button {
     height: auto;
     padding: var(--size-2-1) var(--size-4-3);
-    font-size: var(--font-ui-smaller);
+    font-size: var(--sa-font-smaller, var(--font-ui-smaller));
     background: transparent;
     box-shadow: none;
     color: var(--text-muted);
@@ -701,7 +714,7 @@
 }
 
 .symbol-atlas-icon-btn .symbol-atlas-chip-count {
-    font-size: var(--font-ui-smaller);
+    font-size: var(--sa-font-smaller, var(--font-ui-smaller));
     line-height: 1;
 }
 
@@ -715,7 +728,7 @@
     display: flex;
     align-items: flex-start;
     gap: var(--size-4-2);
-    font-size: var(--font-ui-medium);
+    font-size: var(--sa-font-medium, var(--font-ui-medium));
     font-weight: var(--font-semibold);
 }
 
@@ -727,7 +740,7 @@
 
 .symbol-atlas-detail-title .symbol-atlas-subtitle {
     font-weight: normal;
-    font-size: var(--font-ui-small);
+    font-size: var(--sa-font-small, var(--font-ui-small));
     white-space: normal;
 }
 
@@ -789,7 +802,7 @@
 .symbol-atlas-mention-body {
     flex: 1;
     min-width: 0;
-    font-size: var(--font-ui-medium);
+    font-size: var(--sa-font-medium, var(--font-ui-medium));
     overflow-wrap: anywhere;
     user-select: text;
 }
@@ -1210,7 +1223,7 @@
 .symbol-atlas-avatar.is-large {
     width: 52px;
     height: 52px;
-    font-size: var(--font-ui-large);
+    font-size: var(--sa-font-large, var(--font-ui-large));
 }
 
 .symbol-atlas-people-icons {
@@ -1246,7 +1259,7 @@
 }
 
 .symbol-atlas-person-icon .symbol-atlas-chip-count {
-    font-size: var(--font-ui-smaller);
+    font-size: var(--sa-font-smaller, var(--font-ui-smaller));
     line-height: 1;
 }
 
@@ -1275,7 +1288,7 @@
     background: var(--background-secondary);
     border: none;
     box-shadow: none;
-    font-size: var(--font-ui-smaller);
+    font-size: var(--sa-font-smaller, var(--font-ui-smaller));
     font-weight: normal;
 }
 
@@ -1287,7 +1300,7 @@
     width: 22px;
     height: 22px;
     border-radius: var(--radius-l);
-    font-size: var(--font-ui-smaller);
+    font-size: var(--sa-font-smaller, var(--font-ui-smaller));
 }
 
 .symbol-atlas-people-listed {
