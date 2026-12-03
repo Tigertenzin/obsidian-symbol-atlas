@@ -315,6 +315,26 @@ only).
 
 Every version is on the [releases page](https://github.com/Tigertenzin/obsidian-symbol-atlas/releases).
 
+### [v1.7.0](https://github.com/Tigertenzin/obsidian-symbol-atlas/releases/tag/1.7.0): mental page
+
+- A new **Mental** page for your state of mind (turn it on in Settings →
+  Symbol Atlas → Mental). Each journal entry's moods, from a frontmatter
+  list like `stateOfMind`, add their points to a baseline of 5 for the
+  day's score.
+- The state of mind graph leads the page: 30 days, 90 days, 1 year, or
+  everything, with the baseline dashed, the area above it green and below
+  it red, and each day's positive and negative points as bars underneath.
+  Longer ranges show a 7-day (or 30-day) average over faint daily dots.
+  Hover a day for its moods; click to open it.
+- Above the graph: the general vibe (last 7 days with a mood), the last 30
+  days' average, days with a mood, and the most logged mood. Below it:
+  every mood with its icon, points, and how often you logged it (click one
+  to mark its days on the graph), and averages by month and weekday.
+- Settings: the mood property, baseline, each mood's points, and a mood
+  image path with `{mood}`. Moods in your notes that aren't listed show up
+  in the settings summary, one click to add.
+- Opens from the sidebar's **Mental** button or the "Open mental" command.
+
 ### [v1.6.3](https://github.com/Tigertenzin/obsidian-symbol-atlas/releases/tag/1.6.3): page text follows your font size
 
 - The stats, explorer, and people pages now use the font size from
