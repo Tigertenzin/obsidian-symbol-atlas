@@ -1307,3 +1307,387 @@
     padding: var(--size-2-2) 0;
     font-style: italic;
 }
+
+/* Mental page (state of mind) */
+
+.symbol-atlas-mental {
+    display: flex;
+    flex-direction: column;
+    gap: var(--size-4-3);
+    --sa-up: var(--color-green);
+    --sa-up-rgb: var(--color-green-rgb);
+    --sa-down: var(--color-red);
+    --sa-down-rgb: var(--color-red-rgb);
+    --sa-line: var(--color-purple);
+}
+
+.symbol-atlas-mood-graph-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--size-4-2);
+}
+
+.symbol-atlas-mood-graph .symbol-atlas-block-title {
+    font-size: var(--sa-font-medium, var(--font-ui-medium));
+}
+
+.symbol-atlas-mood-chart {
+    position: relative;
+    margin-top: var(--size-4-2);
+}
+
+.symbol-atlas-mood-svg {
+    display: block;
+    max-width: 100%;
+    overflow: visible;
+}
+
+.symbol-atlas-mood-svg .sa-grid line {
+    stroke: var(--background-modifier-border);
+    stroke-width: 1;
+}
+
+.symbol-atlas-mood-svg .sa-axis {
+    fill: var(--text-faint);
+    font-size: var(--sa-font-smaller, var(--font-ui-smaller));
+    font-variant-numeric: tabular-nums;
+}
+
+.symbol-atlas-mood-svg .sa-axis.is-sub {
+    fill: var(--text-muted);
+}
+
+.symbol-atlas-mood-svg .sa-value {
+    fill: var(--text-muted);
+    font-size: var(--sa-font-smaller, var(--font-ui-smaller));
+    font-variant-numeric: tabular-nums;
+}
+
+.symbol-atlas-mood-svg .sa-baseline {
+    stroke: var(--text-muted);
+    stroke-width: 1.25;
+    stroke-dasharray: 5 4;
+}
+
+.symbol-atlas-mood-svg .sa-area {
+    stroke: none;
+}
+
+.symbol-atlas-mood-svg .sa-area.is-up {
+    fill: rgba(var(--sa-up-rgb), 0.18);
+}
+
+.symbol-atlas-mood-svg .sa-area.is-down {
+    fill: rgba(var(--sa-down-rgb), 0.18);
+}
+
+.symbol-atlas-mood-svg .sa-line {
+    fill: none;
+    stroke: var(--sa-line);
+    stroke-width: 2.25;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+}
+
+.symbol-atlas-mood-svg .sa-dot {
+    fill: var(--sa-line);
+    stroke: var(--background-primary);
+    stroke-width: 1.5;
+}
+
+.symbol-atlas-mood-svg .sa-dot.is-empty {
+    fill: var(--background-primary);
+    stroke: var(--text-faint);
+}
+
+.symbol-atlas-mood-svg .sa-dot.is-faint {
+    fill: var(--sa-line);
+    opacity: 0.35;
+    stroke: none;
+}
+
+.symbol-atlas-mood-svg .sa-dot.is-faint.is-empty {
+    fill: var(--text-faint);
+}
+
+.symbol-atlas-mood-svg .sa-focus {
+    fill: none;
+    stroke: var(--text-accent);
+    stroke-width: 2;
+}
+
+.symbol-atlas-mood-svg .sa-bar.is-up {
+    fill: rgba(var(--sa-up-rgb), 0.75);
+}
+
+.symbol-atlas-mood-svg .sa-bar.is-down {
+    fill: rgba(var(--sa-down-rgb), 0.75);
+}
+
+.symbol-atlas-mood-svg .sa-strip-axis {
+    stroke: var(--background-modifier-border);
+}
+
+.symbol-atlas-mood-svg .sa-cursor {
+    stroke: var(--text-faint);
+    stroke-width: 1;
+    display: none;
+}
+
+.symbol-atlas-mood-svg .sa-hover {
+    fill: var(--sa-line);
+    stroke: var(--background-primary);
+    stroke-width: 2;
+    display: none;
+}
+
+.symbol-atlas-mood-chart.is-hovering .sa-cursor,
+.symbol-atlas-mood-chart.is-hovering .sa-hover {
+    display: inline;
+}
+
+.symbol-atlas-mood-chart.is-hovering svg {
+    cursor: pointer;
+}
+
+.symbol-atlas-mood-tip {
+    display: none;
+    position: absolute;
+    top: 0;
+    z-index: 2;
+    min-width: 150px;
+    max-width: 240px;
+    padding: var(--size-4-2) var(--size-4-3);
+    background: var(--background-primary);
+    border: 1px solid var(--background-modifier-border);
+    border-radius: var(--radius-m);
+    box-shadow: var(--shadow-s);
+    pointer-events: none;
+    font-size: var(--sa-font-small, var(--font-ui-small));
+}
+
+.symbol-atlas-mood-chart.is-hovering .symbol-atlas-mood-tip {
+    display: block;
+}
+
+.symbol-atlas-mood-tip-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: var(--size-4-3);
+    font-weight: var(--font-semibold);
+    margin-bottom: var(--size-2-2);
+}
+
+.symbol-atlas-mood-tip-score {
+    font-size: var(--sa-font-large, var(--font-ui-large));
+    font-variant-numeric: tabular-nums;
+    color: var(--sa-line);
+}
+
+.symbol-atlas-mood-tip-row {
+    display: flex;
+    align-items: center;
+    gap: var(--size-4-2);
+    padding: 1px 0;
+}
+
+.symbol-atlas-mood-tip-row .symbol-atlas-mood-points {
+    margin-left: auto;
+}
+
+.symbol-atlas-mood-foot {
+    font-size: var(--sa-font-smaller, var(--font-ui-smaller));
+}
+
+.symbol-atlas-mood-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    width: 1.75em;
+    height: 1.75em;
+    border-radius: var(--radius-s);
+    overflow: hidden;
+}
+
+.symbol-atlas-mood-icon img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    image-rendering: pixelated;
+}
+
+.symbol-atlas-mood-icon.is-letter {
+    background: var(--background-modifier-hover);
+    color: var(--text-muted);
+    font-size: 0.8em;
+    font-weight: var(--font-semibold);
+}
+
+.symbol-atlas-mood-tile {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--size-4-1);
+}
+
+.symbol-atlas-mood-points {
+    font-size: var(--sa-font-smaller, var(--font-ui-smaller));
+    font-weight: var(--font-semibold);
+    font-variant-numeric: tabular-nums;
+    padding: 0 var(--size-2-2);
+    border-radius: var(--radius-s);
+    white-space: nowrap;
+}
+
+.symbol-atlas-mood-points.is-up {
+    color: var(--sa-up);
+    background: rgba(var(--sa-up-rgb), 0.12);
+}
+
+.symbol-atlas-mood-points.is-down {
+    color: var(--sa-down);
+    background: rgba(var(--sa-down-rgb), 0.12);
+}
+
+.symbol-atlas-mood-points.is-zero {
+    color: var(--text-muted);
+    background: var(--background-modifier-hover);
+}
+
+.symbol-atlas-mood-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: var(--size-2-2) var(--size-4-4);
+}
+
+.symbol-atlas-mood-row {
+    display: flex;
+    align-items: center;
+    gap: var(--size-4-2);
+    padding: var(--size-2-2) var(--size-2-3);
+    border-radius: var(--radius-s);
+    cursor: pointer;
+}
+
+.symbol-atlas-mood-row .symbol-atlas-mood-icon {
+    width: 2.25em;
+    height: 2.25em;
+}
+
+.symbol-atlas-mood-row:hover {
+    background: var(--background-modifier-hover);
+}
+
+.symbol-atlas-mood-row.is-active {
+    background: var(--background-modifier-hover);
+    box-shadow: inset 0 0 0 1px var(--text-accent);
+}
+
+.symbol-atlas-mood-row.is-unused {
+    opacity: 0.5;
+}
+
+.symbol-atlas-mood-info {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.symbol-atlas-mood-name {
+    display: flex;
+    align-items: center;
+    gap: var(--size-4-1);
+    font-size: var(--sa-font-small, var(--font-ui-small));
+}
+
+.symbol-atlas-mood-bar {
+    height: 5px;
+    border-radius: 3px;
+    background: var(--background-modifier-hover);
+    overflow: hidden;
+}
+
+.symbol-atlas-mood-bar-fill {
+    height: 100%;
+    border-radius: 3px;
+    background: var(--text-faint);
+}
+
+.symbol-atlas-mood-bar-fill.is-up {
+    background: var(--sa-up);
+}
+
+.symbol-atlas-mood-bar-fill.is-down {
+    background: var(--sa-down);
+}
+
+.symbol-atlas-mood-count {
+    min-width: 2.5em;
+    text-align: right;
+    color: var(--text-muted);
+    font-size: var(--sa-font-small, var(--font-ui-small));
+    font-variant-numeric: tabular-nums;
+}
+
+.symbol-atlas-mood-values {
+    display: flex;
+    flex-direction: column;
+    gap: var(--size-2-3);
+}
+
+.symbol-atlas-mood-values-row {
+    display: flex;
+    align-items: center;
+    gap: var(--size-4-2);
+}
+
+.symbol-atlas-mood-values-row > .symbol-atlas-mood-points {
+    min-width: 2.4em;
+    text-align: center;
+}
+
+.symbol-atlas-mood-values-icons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px;
+}
+
+.symbol-atlas-mood-values-icons .symbol-atlas-mood-icon {
+    width: 2em;
+    height: 2em;
+}
+
+/* Mental settings: one row per mood */
+
+.symbol-atlas-mood-settings .setting-item {
+    padding: var(--size-2-2) 0;
+    border-top: none;
+}
+
+.symbol-atlas-mood-settings .setting-item-info {
+    display: none;
+}
+
+.symbol-atlas-mood-settings .setting-item-control {
+    justify-content: flex-start;
+}
+
+.symbol-atlas-mood-setting-points {
+    width: 5em;
+}
+
+.symbol-atlas-mental-panels {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+@container (max-width: 620px) {
+    .symbol-atlas-mental-panels {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

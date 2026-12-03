@@ -1,6 +1,6 @@
 {
     "name": "symbol-atlas",
-    "version": "1.6.3",
+    "version": "1.7.0",
     "description": "Custom emoji picker for Obsidian",
     "main": "main.js",
     "scripts": {

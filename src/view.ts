@@ -202,6 +202,9 @@ export class SymbolAtlasView extends ItemView {
         if (this.plugin.settings.peopleEnabled) {
             button("users", "People", "Who you connected with", () => this.plugin.openPeople());
         }
+        if (this.plugin.settings.mentalEnabled) {
+            button("brain", "Mental", "Your state of mind", () => this.plugin.openMental());
+        }
     }
 
     private loggedThisWeek(stats: JournalStats, today: string): number {

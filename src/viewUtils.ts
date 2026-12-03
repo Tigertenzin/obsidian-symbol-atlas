@@ -1,6 +1,7 @@
 // Small DOM/navigation helpers shared by the sidebar and the stats page.
 import { App, Keymap, PaneType, TFile, UserEvent } from "obsidian";
 import type SymbolAtlasPlugin from "../main";
+import type { SettingsTabId } from "../main";
 import type { SymbolEntry } from "./core";
 import { dayNumber, symbolKey } from "./stats";
 
@@ -36,11 +37,11 @@ export function openNote(app: App, path: string, line?: number, where: PaneType 
     app.workspace.getLeaf(where).openFile(file, line === undefined ? undefined : { eState: { line } });
 }
 
-export function settingsLink(plugin: SymbolAtlasPlugin, parent: HTMLElement, text: string) {
+export function settingsLink(plugin: SymbolAtlasPlugin, parent: HTMLElement, text: string, tab?: SettingsTabId) {
     const a = parent.createEl("a", { text, href: "#" });
     a.addEventListener("click", (evt) => {
         evt.preventDefault();
-        plugin.openSettings();
+        plugin.openSettings(tab);
     });
 }
 
