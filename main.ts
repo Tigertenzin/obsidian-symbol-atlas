@@ -34,6 +34,8 @@ import {
 import { SymbolExplorerView, VIEW_TYPE_SYMBOL_EXPLORER } from "./src/explorerView";
 import { SymbolIndex } from "./src/indexer";
 import { activeEntryDate, adjacentEntry, newEntriesAreRecognized, newEntryPath, openEntry } from "./src/journal";
+import { DEFAULT_MOOD_VALUES, MentalStats, MoodValue, aggregateMental, moodIconPath, moodValues } from "./src/mental";
+import { SymbolMentalView, VIEW_TYPE_SYMBOL_MENTAL } from "./src/mentalView";
 import { PeopleStats } from "./src/people";
 import { buildPeople, iconOf, inPeopleFolder } from "./src/peopleData";
 import { SymbolPeopleView, VIEW_TYPE_SYMBOL_PEOPLE } from "./src/peopleView";
@@ -42,12 +44,13 @@ import { SymbolAtlasStatsView, VIEW_TYPE_SYMBOL_STATS } from "./src/statsView";
 import { SidebarLayout, SymbolAtlasView, VIEW_TYPE_SYMBOL_ATLAS } from "./src/view";
 
 type SortMode = "recent" | "alpha";
-type SettingsTabId = "symbols" | "sidebar" | "journal" | "people" | "stats";
+export type SettingsTabId = "symbols" | "sidebar" | "journal" | "people" | "mental" | "stats";
 const SETTINGS_TABS: [SettingsTabId, string][] = [
     ["symbols", "Symbols"],
     ["sidebar", "Sidebar & calendar"],
     ["journal", "Journal"],
     ["people", "People"],
+    ["mental", "Mental"],
     ["stats", "Stats page"],
 ];
 type SymbolSource = "manual" | "note";
@@ -81,6 +84,12 @@ interface SymbolAtlasSettings {
     peopleIconProperty: string; // frontmatter property naming a person's icon
     peopleIconPath: string; // image path with {icon}, e.g. "Icons/{icon}_normal.png"
     peopleTypePrefix: string; // tag prefix for person types, e.g. "person/"
+    // Mental page (state of mind). Turning it off keeps the rest of these settings.
+    mentalEnabled: boolean;
+    moodProperty: string; // frontmatter list of the day's moods, e.g. stateOfMind
+    moodBaseline: number; // a day's score before its moods' points
+    moodValues: MoodValue[]; // each mood's points
+    moodIconPath: string; // image path with {mood}, e.g. "Icons/{mood}.png"
     symbolStats: SymbolStatToggles;
     recentEntriesCount: number;
     journalStats: JournalStatToggles;
@@ -141,6 +150,11 @@ const DEFAULT_SETTINGS: SymbolAtlasSettings = {
     peopleIconProperty: "pmd_Icon",
     peopleIconPath: "",
     peopleTypePrefix: "person/",
+    mentalEnabled: false,
+    moodProperty: "stateOfMind",
+    moodBaseline: 5,
+    moodValues: DEFAULT_MOOD_VALUES,
+    moodIconPath: "",
     symbolStats: {
         inserted: true,
         vaultCount: true,
@@ -176,6 +190,8 @@ export default class SymbolAtlasPlugin extends Plugin {
     index: SymbolIndex;
     private statsCache: JournalStats | null = null;
     private peopleCache: PeopleStats | null = null;
+    private mentalCache: MentalStats | null = null;
+    private settingTab: SymbolAtlasSettingTab;
     private rebuildTimer: number | null = null;
     private syncDebounceTimer: number | null = null;
     private syncInFlight = false;
@@ -211,6 +227,10 @@ export default class SymbolAtlasPlugin extends Plugin {
             display: "Symbol Atlas people",
             defaultMod: true,
         });
+        this.registerView(
+            VIEW_TYPE_SYMBOL_MENTAL,
+            (leaf) => new SymbolMentalView(leaf, this)
+        );
         this.registerHoverLinkSource(VIEW_TYPE_SYMBOL_ATLAS, {
             display: "Symbol Atlas calendar",
             defaultMod: true,
@@ -330,6 +350,17 @@ export default class SymbolAtlasPlugin extends Plugin {
         });
 
         this.addCommand({
+            id: "open-symbol-atlas-mental",
+            name: "Open mental",
+            icon: "brain",
+            checkCallback: (checking) => {
+                if (!this.settings.mentalEnabled) return false;
+                if (!checking) this.openMental();
+                return true;
+            },
+        });
+
+        this.addCommand({
             id: "sync-symbol-atlas-from-note",
             name: "Sync symbols from source note",
             icon: "refresh-cw",
@@ -342,7 +373,8 @@ export default class SymbolAtlasPlugin extends Plugin {
 
         this.addRibbonIcon("map", "Open Symbol Atlas", () => this.activateView());
 
-        this.addSettingTab(new SymbolAtlasSettingTab(this.app, this));
+        this.settingTab = new SymbolAtlasSettingTab(this.app, this);
+        this.addSettingTab(this.settingTab);
     }
 
     onunload() {
@@ -363,6 +395,11 @@ export default class SymbolAtlasPlugin extends Plugin {
         merged.symbols = (Array.isArray(merged.symbols) ? merged.symbols : DEFAULT_SYMBOLS).map(
             (s) => ({ ...s })
         );
+        merged.moodValues = (Array.isArray(merged.moodValues) ? merged.moodValues : DEFAULT_MOOD_VALUES).map((v) => ({
+            name: String(v.name ?? ""),
+            value: Number(v.value) || 0,
+        }));
+        if (!Number.isFinite(merged.moodBaseline)) merged.moodBaseline = DEFAULT_SETTINGS.moodBaseline;
         // Nested groups are merged key by key so a toggle added in a later
         // version gets its default instead of disappearing.
         merged.symbolStats = { ...DEFAULT_SETTINGS.symbolStats, ...loaded?.symbolStats };
@@ -397,6 +434,7 @@ export default class SymbolAtlasPlugin extends Plugin {
         await this.saveData(this.settings);
         this.statsCache = null;
         this.peopleCache = null;
+        this.mentalCache = null;
         // Entries are found by their suffix, so a new suffix means re-reading
         // notes. Debounced: this runs on every keystroke in that setting.
         if (this.index?.ready && this.settings.symbolSuffix.trim() !== this.index.indexedSuffix) {
@@ -412,6 +450,7 @@ export default class SymbolAtlasPlugin extends Plugin {
     onIndexUpdated() {
         this.statsCache = null;
         this.peopleCache = null;
+        this.mentalCache = null;
         this.refreshViews();
     }
 
@@ -420,6 +459,25 @@ export default class SymbolAtlasPlugin extends Plugin {
     getPeople(): PeopleStats {
         if (!this.peopleCache) this.peopleCache = buildPeople(this);
         return this.peopleCache;
+    }
+
+    // Each journal day's state of mind (see src/mental.ts), recomputed only
+    // after the index or the settings change.
+    getMental(): MentalStats {
+        if (!this.mentalCache) {
+            const { settings } = this;
+            const dateOf = journalDater(settings.journalFolder, settings.journalDateFormat);
+            const property = settings.moodProperty.trim();
+            const notes = [];
+            for (const note of this.index.entries()) {
+                const date = dateOf(note.path);
+                if (!date) continue;
+                const fm = property ? this.app.metadataCache.getCache(note.path)?.frontmatter : undefined;
+                notes.push({ date, path: note.path, moods: moodValues(fm?.[property]) });
+            }
+            this.mentalCache = aggregateMental(notes, settings.moodValues, settings.moodBaseline);
+        }
+        return this.mentalCache;
     }
 
     // Journal statistics over the current index, recomputed only after the
@@ -473,6 +531,9 @@ export default class SymbolAtlasPlugin extends Plugin {
         }
         for (const leaf of this.app.workspace.getLeavesOfType(VIEW_TYPE_SYMBOL_PEOPLE)) {
             if (leaf.view instanceof SymbolPeopleView) leaf.view.refresh();
+        }
+        for (const leaf of this.app.workspace.getLeavesOfType(VIEW_TYPE_SYMBOL_MENTAL)) {
+            if (leaf.view instanceof SymbolMentalView) leaf.view.refresh();
         }
     }
 
@@ -560,7 +621,21 @@ export default class SymbolAtlasPlugin extends Plugin {
         workspace.setActiveLeaf(leaf, { focus: true });
     }
 
-    openSettings() {
+    // Opens the Mental page as a tab, reusing an open one.
+    async openMental() {
+        const { workspace } = this.app;
+        let leaf = workspace.getLeavesOfType(VIEW_TYPE_SYMBOL_MENTAL)[0];
+        if (!leaf) {
+            leaf = workspace.getLeaf("tab");
+            await leaf.setViewState({ type: VIEW_TYPE_SYMBOL_MENTAL, active: true });
+        }
+        await workspace.revealLeaf(leaf);
+        workspace.setActiveLeaf(leaf, { focus: true });
+    }
+
+    // `tab` picks the settings tab to show, e.g. "mental".
+    openSettings(tab?: SettingsTabId) {
+        if (tab && this.settingTab) this.settingTab.activeTab = tab;
         // Undocumented but long-standing API for opening a settings tab.
         const setting = (this.app as any).setting;
         setting?.open();
@@ -1027,7 +1102,7 @@ class FolderSuggest extends AbstractInputSuggest<TFolder> {
 class SymbolAtlasSettingTab extends PluginSettingTab {
     plugin: SymbolAtlasPlugin;
     private updateNewEntryPreview: (() => void) | null = null;
-    private activeTab: SettingsTabId = "symbols";
+    activeTab: SettingsTabId = "symbols";
 
     constructor(app: App, plugin: SymbolAtlasPlugin) {
         super(app, plugin);
@@ -1074,6 +1149,9 @@ class SymbolAtlasSettingTab extends PluginSettingTab {
                 break;
             case "people":
                 this.renderPeopleSettings(containerEl);
+                break;
+            case "mental":
+                this.renderMentalSettings(containerEl);
                 break;
             case "stats":
                 this.renderStatToggles(containerEl);
@@ -1853,6 +1931,201 @@ class SymbolAtlasSettingTab extends PluginSettingTab {
             warn.setText(
                 `Icon image not found for ${missing.length}: ${missing.slice(0, 5).join(", ")}${missing.length > 5 ? ", …" : ""}.`
             );
+        }
+    }
+
+    // Mental page: the master switch, where moods come from, and their points.
+    private renderMentalSettings(containerEl: HTMLElement) {
+        const { settings } = this.plugin;
+        containerEl.createEl("p", {
+            cls: "setting-item-description",
+            text:
+                "A page for your state of mind: each journal entry lists a few moods in a property, every mood is worth some points, and the day's score is the baseline plus those points. Opens from the sidebar's \"Mental\" button or the \"Open mental\" command.",
+        });
+        new Setting(containerEl)
+            .setName("Enable mental")
+            .setDesc("Turning this off hides the page, its button and command, and keeps the settings below for later.")
+            .addToggle((t) =>
+                t.setValue(settings.mentalEnabled).onChange(async (value) => {
+                    settings.mentalEnabled = value;
+                    await this.plugin.saveSettings();
+                    this.render();
+                })
+            );
+        if (!settings.mentalEnabled) return;
+
+        let summary: HTMLElement;
+        let timer: number | null = null;
+        const updateSummary = () => {
+            if (timer !== null) window.clearTimeout(timer);
+            timer = window.setTimeout(() => {
+                timer = null;
+                this.renderMentalSummary(summary);
+            }, 300);
+        };
+
+        new Setting(containerEl)
+            .setName("Mood property")
+            .setDesc("The frontmatter list of the day's moods.")
+            .addText((t) =>
+                t
+                    .setPlaceholder("stateOfMind")
+                    .setValue(settings.moodProperty)
+                    .onChange(async (value) => {
+                        settings.moodProperty = value.trim();
+                        await this.plugin.saveSettings();
+                        updateSummary();
+                    })
+            );
+        new Setting(containerEl)
+            .setName("Baseline")
+            .setDesc("A day's score before its moods' points. Days with no moods score this.")
+            .addText((t) => {
+                t.inputEl.type = "number";
+                t.setValue(String(settings.moodBaseline)).onChange(async (value) => {
+                    const n = Number(value);
+                    if (value.trim() === "" || !Number.isFinite(n)) return;
+                    settings.moodBaseline = n;
+                    await this.plugin.saveSettings();
+                });
+            });
+        const iconDesc = createFragment((f) => {
+            f.appendText("Where each mood's image is, with ");
+            f.createEl("code", { text: "{mood}" });
+            f.appendText(" standing for the mood's name, e.g. ");
+            f.createEl("code", { text: "Icons/{mood}.png" });
+            f.appendText(". Leave blank to show each mood's first letter.");
+        });
+        new Setting(containerEl)
+            .setName("Mood image")
+            .setDesc(iconDesc)
+            .addText((t) =>
+                this.wide(t)
+                    .setPlaceholder("Icons/{mood}.png")
+                    .setValue(settings.moodIconPath)
+                    .onChange(async (value) => {
+                        settings.moodIconPath = value.trim().replace(/^\/+/, "");
+                        await this.plugin.saveSettings();
+                        updateSummary();
+                    })
+            );
+
+        new Setting(containerEl)
+            .setName("Moods")
+            .setDesc("Each mood's points. Moods in your notes that aren't listed here count as 0. Names ignore case.")
+            .setHeading();
+        const list = containerEl.createDiv({ cls: "symbol-atlas-mood-settings" });
+        const renderList = () => {
+            list.empty();
+            settings.moodValues.forEach((mood, i) => {
+                const row = new Setting(list).setClass("symbol-atlas-mood-setting");
+                row.addText((t) =>
+                    t
+                        .setPlaceholder("Mood")
+                        .setValue(mood.name)
+                        .onChange(async (value) => {
+                            mood.name = value.trim();
+                            await this.plugin.saveSettings();
+                            updateSummary();
+                        })
+                );
+                row.addText((t) => {
+                    t.inputEl.type = "number";
+                    t.inputEl.addClass("symbol-atlas-mood-setting-points");
+                    t.setValue(String(mood.value)).onChange(async (value) => {
+                        const n = Number(value);
+                        if (value.trim() === "" || !Number.isFinite(n)) return;
+                        mood.value = n;
+                        await this.plugin.saveSettings();
+                    });
+                });
+                row.addExtraButton((b) =>
+                    b
+                        .setIcon("trash-2")
+                        .setTooltip("Remove")
+                        .onClick(async () => {
+                            settings.moodValues.splice(i, 1);
+                            await this.plugin.saveSettings();
+                            renderList();
+                            updateSummary();
+                        })
+                );
+            });
+        };
+        renderList();
+        new Setting(containerEl)
+            .addButton((b) =>
+                b.setButtonText("Add mood").onClick(async () => {
+                    settings.moodValues.push({ name: "", value: 0 });
+                    await this.plugin.saveSettings();
+                    renderList();
+                    const inputs = list.querySelectorAll<HTMLInputElement>(".symbol-atlas-mood-setting input[type=text]");
+                    inputs[inputs.length - 1]?.focus();
+                })
+            )
+            .addButton((b) =>
+                b.setButtonText("Sort by points").onClick(async () => {
+                    settings.moodValues.sort((a, b) => b.value - a.value || a.name.localeCompare(b.name));
+                    await this.plugin.saveSettings();
+                    renderList();
+                })
+            );
+
+        summary = containerEl.createDiv({ cls: "setting-item-description symbol-atlas-format-preview" });
+        this.renderMentalSummary(summary, () => {
+            renderList();
+        });
+    }
+
+    // A quick check of the mental settings: how many days list a mood, moods
+    // in notes that aren't listed (one tap to add them), and missing images.
+    private renderMentalSummary(el: HTMLElement, onAdd?: () => void) {
+        el.empty();
+        el.removeClass("mod-warning");
+        if (!this.plugin.index.ready) {
+            el.setText("Indexing notes…");
+            return;
+        }
+        const { settings } = this.plugin;
+        const { days, unlisted } = this.plugin.getMental();
+        const withMood = days.filter((d) => d.moods.length > 0).length;
+        if (withMood === 0) {
+            el.addClass("mod-warning");
+            el.setText(
+                days.length === 0
+                    ? "No journal entries found. Check the journal folder and format on the Journal tab."
+                    : `None of your ${days.length} journal entries have a "${settings.moodProperty}" property.`
+            );
+            return;
+        }
+        el.setText(`${withMood} of ${days.length} journal entries list a mood.`);
+        if (settings.moodIconPath.includes("{mood}")) {
+            const missing = settings.moodValues
+                .filter((m) => m.name && !this.app.vault.getAbstractFileByPath(normalizePath(moodIconPath(settings.moodIconPath, m.name))))
+                .map((m) => m.name);
+            if (missing.length > 0) {
+                el.createDiv({
+                    cls: "mod-warning",
+                    text: `Image not found for ${missing.length}: ${missing.slice(0, 5).join(", ")}${missing.length > 5 ? ", …" : ""}.`,
+                });
+            }
+        }
+        if (unlisted.size > 0) {
+            const warn = el.createDiv({ cls: "mod-warning" });
+            warn.appendText("In your notes but not listed (counted as 0): ");
+            const sorted = [...unlisted].sort((a, b) => b[1] - a[1]);
+            sorted.forEach(([name, n], i) => {
+                if (i > 0) warn.appendText(", ");
+                const a = warn.createEl("a", { text: `${name} (${n})`, href: "#", attr: { "aria-label": `Add ${name}` } });
+                a.addEventListener("click", async (evt) => {
+                    evt.preventDefault();
+                    settings.moodValues.push({ name, value: 0 });
+                    await this.plugin.saveSettings();
+                    onAdd ? onAdd() : this.render();
+                    this.renderMentalSummary(el, onAdd);
+                });
+            });
+            warn.appendText(". Click one to add it.");
         }
     }
 

@@ -43,6 +43,12 @@ There’s also the option to append a predefined string after the symbol, in my 
   - Step to the previous or next entry with commands.
   - A month calendar in the sidebar: click a day to open (or create) its
     entry; dots show how many symbols you logged, or how much you wrote.
+- **Mental** (optional): your state of mind
+  - Each journal entry's moods (e.g. `stateOfMind: [Happy, Sigh]`) add
+    their points to a baseline of 5 for the day's score.
+  - A graph of the score over 30 days to all time, the "general vibe"
+    (last 7 days), how often you log each mood, and averages by month and
+    weekday.
 - **People** (optional): who you connected with, and what you wrote
   - A page of everyone from your journal, with their icons, like the symbol
     explorer: pick someone to see every day with them and the paragraphs
@@ -252,6 +258,38 @@ see those days, newest first, with the people paragraphs that mention them:
 by link, or by name when they're in that day's property ("called mom" for a
 listed `[[Mom]]`). With no one picked, each day lists who you were with and
 all its people paragraphs. Search looks through what you wrote.
+
+## Mental
+
+A page for your state of mind, from a frontmatter list of moods on each
+journal entry (e.g. `stateOfMind: [Happy, Sigh]`). Every mood is worth some
+points; a day's score is the baseline (5) plus its moods' points, so a day
+with Happy (+1) and Sigh (−1) scores 5, and Joyous (+2) alone scores 7.
+
+Turn it on in Settings → Symbol Atlas → Mental, then open it from the
+sidebar's **Mental** button or the "Open mental" command.
+
+- **Mood property**: the frontmatter list, e.g. `stateOfMind`.
+- **Baseline**: a day's score before its moods (default 5). Days with no
+  moods score this.
+- **Mood image**: where each mood's picture is, with `{mood}` for its name,
+  e.g. `09 - Utilities/obsidian stuff/icons/lilligant_{mood}.png`. Without
+  one, moods show their first letter.
+- **Moods**: each mood and its points. Names ignore case; moods in your
+  notes that aren't listed count as 0, and the summary below lists them
+  (click one to add it).
+
+The page leads with the **state of mind graph**: each day's score over the
+last 30 or 90 days, 1 year, or everything, with the baseline dashed and
+the area above it green, below it red. Bars underneath show each day's
+positive and negative points. Over a year the line becomes a 7-day average
+(30-day for everything) with each day as a faint dot. Hover a day for its
+moods; click to open it. Above the graph: the general vibe (average of the
+last 7 days with a mood, like the journal dashboard's), the last 30 days'
+average, days with a mood, and the most logged mood. Below it: every mood
+with how often you logged it in the range (click one to mark its days on
+the graph), and the average score by month and by weekday (days with a mood
+only).
 
 ## Next steps / ideas
 
