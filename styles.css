@@ -499,6 +499,7 @@
     flex-direction: column;
     gap: var(--size-2-3);
     padding: var(--size-4-3);
+    background: var(--background-primary);
     border: 1px solid var(--background-modifier-border);
     border-radius: var(--radius-m);
     min-width: 0;
@@ -519,6 +520,7 @@
     flex-direction: column;
     gap: var(--size-4-2);
     padding: var(--size-4-3);
+    background: var(--background-primary);
     border: 1px solid var(--background-modifier-border);
     border-radius: var(--radius-m);
     min-width: 0;

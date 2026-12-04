@@ -315,6 +315,13 @@ only).
 
 Every version is on the [releases page](https://github.com/Tigertenzin/obsidian-symbol-atlas/releases).
 
+### [v1.7.1](https://github.com/Tigertenzin/obsidian-symbol-atlas/releases/tag/1.7.1): solid cards
+
+- The cards on the stats, people, and mental pages (the graph, Moods, By
+  month, the stats panels, and so on) now have a solid background, so they
+  sit on top of any background pattern your theme draws, like a dot grid,
+  instead of showing it through.
+
 ### [v1.7.0](https://github.com/Tigertenzin/obsidian-symbol-atlas/releases/tag/1.7.0): mental page
 
 - A new **Mental** page for your state of mind (turn it on in Settings →
