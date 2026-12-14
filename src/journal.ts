@@ -1,5 +1,5 @@
 // Creating and opening journal entries, independently of the Daily notes
-// core plugin: Symbol Atlas uses its own folder, filename format and
+// core plugin: Daily Journal Atlas uses its own folder, filename format and
 // template, so Daily notes (or Periodic Notes) stay free for other notes.
 import { Notice, PaneType, TFile, moment, normalizePath } from "obsidian";
 import type SymbolAtlasPlugin from "../main";
@@ -53,7 +53,7 @@ async function templateContent(plugin: SymbolAtlasPlugin, date: string, title: s
         vault.getFileByPath(normalizePath(`${templatePath}.md`)) ??
         metadataCache.getFirstLinkpathDest(templatePath, "");
     if (!file) {
-        new Notice(`Symbol Atlas: journal template "${templatePath}" not found; created an empty entry.`);
+        new Notice(`Daily Journal Atlas: journal template "${templatePath}" not found; created an empty entry.`);
         return "";
     }
     const template = await vault.cachedRead(file);
@@ -91,8 +91,8 @@ export async function openEntry(
         try {
             file = await createEntry(plugin, date);
         } catch (e) {
-            console.error("Symbol Atlas: couldn't create journal entry", e);
-            new Notice(`Symbol Atlas: couldn't create the journal entry: ${e instanceof Error ? e.message : e}`);
+            console.error("Daily Journal Atlas: couldn't create journal entry", e);
+            new Notice(`Daily Journal Atlas: couldn't create the journal entry: ${e instanceof Error ? e.message : e}`);
             return null;
         }
     }

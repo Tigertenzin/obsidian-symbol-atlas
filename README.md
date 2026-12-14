@@ -1,6 +1,14 @@
-# Symbol Atlas — Obsidian Plugin
+# Daily Journal Atlas — Obsidian Plugin
 
-A custom emoji-style picker for Obsidian, populated entirely from my "Symbol Atlas": a list of {emoji, descriptor} 
+A journal system for Obsidian, built around how I journal: log your days
+with your own symbols (from your "Symbol Atlas", a list of {emoji,
+descriptor} pairs), then look back on them with a calendar, stats, a symbol
+explorer, and pages for the people you saw and your state of mind.
+
+*Formerly Symbol Atlas.* It started as just the symbol picker and grew into
+a whole journal system, so it got a new name in 1.8.0. Its plugin ID is
+still `symbol-atlas`, so your settings, plugin folder and hotkeys carry over
+unchanged.
 
 ## Motivation
 
@@ -88,7 +96,7 @@ There’s also the option to append a predefined string after the symbol, in my 
 Download `main.js`, `manifest.json`, and `styles.css` from the
 [latest release](https://github.com/Tigertenzin/obsidian-symbol-atlas/releases/latest) into your vault's
 `.obsidian/plugins/symbol-atlas/` folder (create it if needed), then enable
-or reload Symbol Atlas in Settings → Community plugins. To update, replace
+or reload Daily Journal Atlas in Settings → Community plugins. To update, replace
 the same three files and restart Obsidian. Requires Obsidian 1.6.6 or newer.
 
 ## How data is stored
@@ -102,8 +110,9 @@ buttons in settings, e.g. to back it up or edit it in bulk.
 
 ## Customizing your Symbol Atlas
 
-Go to Settings > Symbol Atlas. The settings are split into tabs: **Symbols**,
-**Sidebar & calendar**, **Journal** and **Stats page**. On the Symbols tab you can:
+Go to Settings > Daily Journal Atlas. The settings are split into tabs:
+**Symbols**, **Sidebar & calendar**, **Journal**, **Stats page**, **People**
+and **Mental**. On the Symbols tab you can:
 - Add a new emoji + descriptor pair, with an optional subtitle.
 - Edit or delete existing entries.
 - Switch sort mode between "Recently used" and "Alphabetical".
@@ -135,7 +144,7 @@ starting point.
 
 ## Sidebar, stats page, and explorer
 
-**The sidebar** (map icon in the ribbon, or "Open Symbol Atlas sidebar") is
+**The sidebar** (map icon in the ribbon, or "Open sidebar") is
 for quick inserting. At the top it shows a few totals and what you've logged
 in today's daily note, plus an **Open stats** button. Below that are your
 symbols, as a list (with an optional one-line summary like "34× · last 3d
@@ -145,7 +154,7 @@ buttons next to the filter switch list/grid and hide/show descriptions for
 the moment; their defaults are in settings.
 
 **The stats page** opens as a tab ("Open stats" in the sidebar, or the "Open
-Symbol Atlas stats" command) and has room for the details:
+symbol stats" command) and has room for the details:
 - **Overview**: symbols, entries in your notes, journal days, insertions,
   and your most logged / most inserted symbols.
 - **Activity heatmap**: entries per day over the last year (half a year on
@@ -179,7 +188,7 @@ On wide panes the two sit side by side; on a phone the entries show below
 the symbols.
 
 **Set up your journal first.** Date-based stats come from your daily notes,
-so in Settings → Symbol Atlas → Journal, set:
+so in Settings → Daily Journal Atlas → Journal, set:
 - **Daily notes folder**: e.g. `05 - Journal` (subfolders included; blank
   means the whole vault).
 - **Daily note filename format**: the same syntax as the Daily Notes
@@ -188,10 +197,10 @@ so in Settings → Symbol Atlas → Journal, set:
   `[Journal] YYYY-MM-DD ddd`. The setting shows how many notes match.
   If the Daily Notes core plugin is on, you can copy its settings in one click.
 
-**Creating entries.** Symbol Atlas can also create and open your journal
+**Creating entries.** Daily Journal Atlas can also create and open your journal
 entries itself, with its own settings, so the Daily notes core plugin (or
 Periodic Notes) is free to manage a different daily note. In Settings →
-Symbol Atlas → Journal → New entries:
+Daily Journal Atlas → Journal → New entries:
 - **New entry folder**: where new entries go, e.g. `05 - Journal/Entries`
   (blank means the daily notes folder). It should be inside the daily notes
   folder so new entries count; the setting shows where today's entry would
@@ -210,7 +219,7 @@ Commands: "Open today's journal entry", "Open previous journal entry" and
 "Open next journal entry" (the last two while a journal entry is open).
 
 **The calendar** sits at the top of the sidebar (turn it off with Settings →
-Symbol Atlas → Sidebar & calendar → Show calendar, where you can also pick
+Daily Journal Atlas → Sidebar & calendar → Show calendar, where you can also pick
 the day the week starts on). The dots under each day show either how many
 different symbols you logged, or how much you wrote: choose with **Calendar
 dots show**, and set **Words per dot** (one dot per that many words, up to
@@ -228,7 +237,7 @@ re-reading every note.
 
 ## People
 
-Turn it on in Settings → Symbol Atlas → People, then open it from the
+Turn it on in Settings → Daily Journal Atlas → People, then open it from the
 sidebar's **People** button or the "Open people" command. Turning it off
 hides the page, button and command, and keeps your settings.
 
@@ -266,7 +275,7 @@ journal entry (e.g. `stateOfMind: [Happy, Sigh]`). Every mood is worth some
 points; a day's score is the baseline (5) plus its moods' points, so a day
 with Happy (+1) and Sigh (−1) scores 5, and Joyous (+2) alone scores 7.
 
-Turn it on in Settings → Symbol Atlas → Mental, then open it from the
+Turn it on in Settings → Daily Journal Atlas → Mental, then open it from the
 sidebar's **Mental** button or the "Open mental" command.
 
 - **Mood property**: the frontmatter list, e.g. `stateOfMind`.
@@ -314,6 +323,18 @@ only).
 ## Version History
 
 Every version is on the [releases page](https://github.com/Tigertenzin/obsidian-symbol-atlas/releases).
+
+### [v1.8.0](https://github.com/Tigertenzin/obsidian-symbol-atlas/releases/tag/1.8.0): Daily Journal Atlas
+
+- Symbol Atlas is now **Daily Journal Atlas**, since it's grown from a
+  symbol picker into a whole journal system. The settings tab, sidebar,
+  ribbon tooltip and notices use the new name.
+- Commands are shorter now that the plugin name prefixes them: "Open symbol
+  picker", "Open sidebar" and "Open symbol stats". The stats page is titled
+  "Symbol stats".
+- Nothing to migrate: the plugin ID is still `symbol-atlas`, so the plugin
+  folder, settings, symbol index and hotkeys all stay as they are. Your
+  atlas of symbols is still your Symbol Atlas.
 
 ### [v1.7.1](https://github.com/Tigertenzin/obsidian-symbol-atlas/releases/tag/1.7.1): solid cards
 

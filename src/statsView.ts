@@ -50,7 +50,7 @@ export class SymbolAtlasStatsView extends ItemView {
     }
 
     getDisplayText(): string {
-        return "Symbol Atlas stats";
+        return "Symbol stats";
     }
 
     getIcon(): string {
@@ -130,7 +130,7 @@ export class SymbolAtlasStatsView extends ItemView {
         const js = settings.journalStats;
 
         const header = el.createDiv({ cls: "symbol-atlas-page-header" });
-        header.createEl("h2", { text: "Symbol Atlas stats" });
+        header.createEl("h2", { text: "Symbol stats" });
         const status = header.createDiv({ cls: "symbol-atlas-status symbol-atlas-meta" });
         status.createSpan({
             text: index.building
