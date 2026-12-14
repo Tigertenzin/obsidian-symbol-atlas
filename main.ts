@@ -224,7 +224,7 @@ export default class SymbolAtlasPlugin extends Plugin {
             (leaf) => new SymbolPeopleView(leaf, this)
         );
         this.registerHoverLinkSource(VIEW_TYPE_SYMBOL_PEOPLE, {
-            display: "Symbol Atlas people",
+            display: "Daily Journal Atlas people",
             defaultMod: true,
         });
         this.registerView(
@@ -232,7 +232,7 @@ export default class SymbolAtlasPlugin extends Plugin {
             (leaf) => new SymbolMentalView(leaf, this)
         );
         this.registerHoverLinkSource(VIEW_TYPE_SYMBOL_ATLAS, {
-            display: "Symbol Atlas calendar",
+            display: "Daily Journal Atlas calendar",
             defaultMod: true,
         });
 
@@ -283,7 +283,7 @@ export default class SymbolAtlasPlugin extends Plugin {
 
         this.addCommand({
             id: "open-symbol-atlas-picker",
-            name: "Open Symbol Atlas picker",
+            name: "Open symbol picker",
             icon: "smile-plus",
             editorCallback: (editor: Editor) => {
                 new SymbolPickerModal(this.app, this, editor).open();
@@ -298,14 +298,14 @@ export default class SymbolAtlasPlugin extends Plugin {
 
         this.addCommand({
             id: "open-symbol-atlas-sidebar",
-            name: "Open Symbol Atlas sidebar",
+            name: "Open sidebar",
             icon: "map",
             callback: () => this.activateView(),
         });
 
         this.addCommand({
             id: "open-symbol-atlas-stats",
-            name: "Open Symbol Atlas stats",
+            name: "Open symbol stats",
             icon: "bar-chart-3",
             callback: () => this.openStatsPage(),
         });
@@ -371,7 +371,7 @@ export default class SymbolAtlasPlugin extends Plugin {
             },
         });
 
-        this.addRibbonIcon("map", "Open Symbol Atlas", () => this.activateView());
+        this.addRibbonIcon("map", "Open Daily Journal Atlas", () => this.activateView());
 
         this.settingTab = new SymbolAtlasSettingTab(this.app, this);
         this.addSettingTab(this.settingTab);
@@ -425,7 +425,7 @@ export default class SymbolAtlasPlugin extends Plugin {
                 // and the migration simply retries on next load. Must not
                 // throw here — onload() awaits loadSettings() before it
                 // registers the command and settings tab.
-                console.error("Symbol Atlas: failed to persist id migration", e);
+                console.error("Daily Journal Atlas: failed to persist id migration", e);
             }
         }
     }
@@ -748,7 +748,7 @@ export default class SymbolAtlasPlugin extends Plugin {
 
         const file = this.resolveSourceFile();
         if (!file) {
-            new Notice(`Symbol Atlas: source note not found: "${noteSourcePath}"`);
+            new Notice(`Daily Journal Atlas: source note not found: "${noteSourcePath}"`);
             return;
         }
 
@@ -756,7 +756,7 @@ export default class SymbolAtlasPlugin extends Plugin {
         if (!cache) {
             // Not indexed yet; the "changed" listener re-syncs once it is.
             if (!silent) {
-                new Notice(`Symbol Atlas: "${file.path}" is still being indexed. Try again in a moment.`);
+                new Notice(`Daily Journal Atlas: "${file.path}" is still being indexed. Try again in a moment.`);
             }
             return;
         }
@@ -765,7 +765,7 @@ export default class SymbolAtlasPlugin extends Plugin {
         const lines = extractSection(content, cache.headings ?? [], noteSourceHeading);
         if (lines === null) {
             new Notice(
-                `Symbol Atlas: heading "${noteSourceHeading}" not found in "${file.path}"`
+                `Daily Journal Atlas: heading "${noteSourceHeading}" not found in "${file.path}"`
             );
             return;
         }
@@ -773,7 +773,7 @@ export default class SymbolAtlasPlugin extends Plugin {
         const parsed = parseSymbolsFromLines(lines);
         if (parsed.length === 0) {
             new Notice(
-                `Symbol Atlas: no "emoji:: descriptor" list items found under "${noteSourceHeading}". Existing symbols were not changed.`
+                `Daily Journal Atlas: no "emoji:: descriptor" list items found under "${noteSourceHeading}". Existing symbols were not changed.`
             );
             return;
         }
@@ -782,7 +782,7 @@ export default class SymbolAtlasPlugin extends Plugin {
         this.settings.noteSourceLastSynced = Date.now();
         await this.saveSettings();
         if (!silent) {
-            new Notice(`Symbol Atlas: synced ${parsed.length} symbols from "${file.path}".`);
+            new Notice(`Daily Journal Atlas: synced ${parsed.length} symbols from "${file.path}".`);
         }
     }
 
@@ -848,7 +848,7 @@ export default class SymbolAtlasPlugin extends Plugin {
             await navigator.clipboard.writeText(entry.emoji + this.settings.symbolSuffix);
             new Notice(`${prefix} ${entry.emoji} to clipboard.`);
         } catch {
-            new Notice("Symbol Atlas: couldn't access the clipboard.");
+            new Notice("Daily Journal Atlas: couldn't access the clipboard.");
         }
     }
 }
@@ -1459,7 +1459,7 @@ class SymbolAtlasSettingTab extends PluginSettingTab {
                         );
                         new Notice("Symbol Atlas copied to clipboard.");
                     } catch {
-                        new Notice("Symbol Atlas: couldn't access the clipboard.");
+                        new Notice("Daily Journal Atlas: couldn't access the clipboard.");
                     }
                 })
             );
@@ -1716,7 +1716,7 @@ class SymbolAtlasSettingTab extends PluginSettingTab {
         containerEl.createEl("p", {
             cls: "setting-item-description",
             text:
-                "Symbol Atlas creates and opens journal entries itself (\"Open today's journal entry\", the sidebar calendar), using the settings above and below. It doesn't use or change the Daily notes core plugin, so that's free for other notes.",
+                "Daily Journal Atlas creates and opens journal entries itself (\"Open today's journal entry\", the sidebar calendar), using the settings above and below. It doesn't use or change the Daily notes core plugin, so that's free for other notes.",
         });
 
         let where: HTMLElement;
@@ -2145,7 +2145,7 @@ class SymbolAtlasSettingTab extends PluginSettingTab {
         new Setting(containerEl).setName("Each symbol").setHeading();
         containerEl.createEl("p", {
             cls: "setting-item-description",
-            text: 'The stats page opens from the sidebar\'s "Stats" button or the "Open Symbol Atlas stats" command.',
+            text: 'The stats page opens from the sidebar\'s "Stats" button or the "Open symbol stats" command.',
         });
         const ss = settings.symbolStats;
         toggle(ss, "inserted", "Insert count", "How many times you've inserted it with the picker or sidebar, and when you last did.");

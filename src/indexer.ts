@@ -65,7 +65,7 @@ export class SymbolIndex {
             this.suffix = cache.suffix;
             this.notes = new Map(Object.entries(cache.notes));
         } catch (e) {
-            console.warn("Symbol Atlas: ignoring unreadable index cache", e);
+            console.warn("Daily Journal Atlas: ignoring unreadable index cache", e);
         }
     }
 
@@ -100,7 +100,7 @@ export class SymbolIndex {
                 try {
                     this.store(file, await vault.cachedRead(file));
                 } catch (e) {
-                    console.warn(`Symbol Atlas: couldn't index ${file.path}`, e);
+                    console.warn(`Daily Journal Atlas: couldn't index ${file.path}`, e);
                 }
                 this.progress.done = i + 1;
                 // Yield now and then so a large vault doesn't freeze the UI.
@@ -176,7 +176,7 @@ export class SymbolIndex {
         try {
             await this.plugin.app.vault.adapter.write(this.cachePath, JSON.stringify(cache));
         } catch (e) {
-            console.warn("Symbol Atlas: couldn't save index cache", e);
+            console.warn("Daily Journal Atlas: couldn't save index cache", e);
         }
     }
 

@@ -1,7 +1,7 @@
 {
     "name": "symbol-atlas",
-    "version": "1.7.1",
-    "description": "Custom emoji picker for Obsidian",
+    "version": "1.8.0",
+    "description": "Daily Journal Atlas: a journal system for Obsidian",
     "main": "main.js",
     "scripts": {
         "dev": "node esbuild.config.mjs",

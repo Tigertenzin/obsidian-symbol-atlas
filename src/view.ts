@@ -49,7 +49,7 @@ export class SymbolAtlasView extends ItemView {
     }
 
     getDisplayText(): string {
-        return "Symbol Atlas";
+        return "Daily Journal Atlas";
     }
 
     getIcon(): string {
