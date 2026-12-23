@@ -80,7 +80,7 @@ interface SymbolAtlasSettings {
     peopleEnabled: boolean;
     peopleProperty: string; // frontmatter list of people, e.g. PersonalConnections
     peopleFolder: string; // where people notes live; "" = only notes linked from the property
-    peopleMarker: string; // symbol that starts a "people" paragraph, e.g. 🌐
+    peopleMarker: string; // symbols that start a "people" paragraph, separated by spaces, main one first, e.g. "🌐 🍻"
     peopleIconProperty: string; // frontmatter property naming a person's icon
     peopleIconPath: string; // image path with {icon}, e.g. "Icons/{icon}_normal.png"
     peopleTypePrefix: string; // tag prefix for person types, e.g. "person/"
@@ -1868,8 +1868,8 @@ class SymbolAtlasSettingTab extends PluginSettingTab {
             });
 
         text(
-            "People paragraph symbol",
-            "Entries logged with this symbol (or a symbol starting with it, like 🌐🆙) are where you write about people. People linked in them count as connected that day.",
+            "People paragraph symbols",
+            "Entries logged with these symbols (or a symbol starting with one, like 🌐🆙) are where you write about people. Separate several with spaces, e.g. 🌐 🍻. People linked in them count as connected that day. Entries from any symbol after the first only show when they mention someone.",
             "peopleMarker",
             "🌐"
         );

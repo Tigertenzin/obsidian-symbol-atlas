@@ -6,8 +6,10 @@ import {
     connectionValues,
     iconPath,
     linksIn,
+    markerIndex,
     mentionsName,
     parseConnection,
+    parseMarkers,
     personTypes,
 } from "../src/people.ts";
 
@@ -132,4 +134,41 @@ test("aggregatePeople: notes listed anywhere count as people in paragraphs", () 
         r
     );
     assert.deepEqual([...people.get("note:Friends/Sam.md")!.days.keys()], ["2026-10-01", "2026-10-02"]);
+});
+
+test("parseMarkers and markerIndex", () => {
+    assert.deepEqual(parseMarkers("🌐"), ["🌐"]);
+    assert.deepEqual(parseMarkers(" 🌐  🍻, 🎲 🍻 "), ["🌐", "🍻", "🎲"]);
+    assert.deepEqual(parseMarkers("  "), []);
+    assert.equal(markerIndex("🌐🆙", ["🌐", "🍻"]), 0);
+    assert.equal(markerIndex("🍻", ["🌐", "🍻"]), 1);
+    assert.equal(markerIndex("🎲", ["🌐", "🍻"]), -1);
+    assert.equal(markerIndex("🎲", []), -1);
+});
+
+test("aggregatePeople: extra symbols connect people, and only show when they mention someone", () => {
+    const extra = (line: number, text: string) => ({ ...para("a.md", line, text, "🍻"), needsPerson: true });
+    const { people, dayParagraphs } = aggregatePeople(
+        [
+            {
+                date: "2026-10-01",
+                path: "a.md",
+                connections: ["[[Mom]]"],
+                paragraphs: [
+                    para("a.md", 0, "quiet day"),
+                    extra(1, "hung out at home"),
+                    extra(2, "bowling with [[Dad]]"),
+                    extra(3, "tea with mom"),
+                ],
+            },
+            { date: "2026-10-02", path: "b.md", connections: [], paragraphs: [extra(0, "arcade in [[Boston]]")] },
+        ],
+        resolver
+    );
+    const dad = people.get("note:People/Dad.md")!.days.get("2026-10-01")!;
+    assert.equal(dad.listed, false);
+    assert.deepEqual(dad.paragraphs.map((p) => p.line), [2]);
+    assert.deepEqual(people.get("note:People/Mom.md")!.days.get("2026-10-01")!.paragraphs.map((p) => p.line), [3]);
+    assert.deepEqual(dayParagraphs.get("2026-10-01")!.map((p) => p.line), [0, 2, 3]);
+    assert.equal(dayParagraphs.has("2026-10-02"), false);
 });
