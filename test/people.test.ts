@@ -2,7 +2,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { PeopleNoteInput, PeopleResolver } from "../src/people.ts";
 import {
+    NO_SYMBOL,
     aggregatePeople,
+    filterPeople,
     connectionValues,
     iconPath,
     linksIn,
@@ -144,6 +146,7 @@ test("parseMarkers and markerIndex", () => {
     assert.equal(markerIndex("🍻", ["🌐", "🍻"]), 1);
     assert.equal(markerIndex("🎲", ["🌐", "🍻"]), -1);
     assert.equal(markerIndex("🎲", []), -1);
+    assert.equal(markerIndex("🌐🆙", ["🌐", "🌐🆙"]), 1);
 });
 
 test("aggregatePeople: extra symbols connect people, and only show when they mention someone", () => {
@@ -171,4 +174,40 @@ test("aggregatePeople: extra symbols connect people, and only show when they men
     assert.deepEqual(people.get("note:People/Mom.md")!.days.get("2026-10-01")!.paragraphs.map((p) => p.line), [3]);
     assert.deepEqual(dayParagraphs.get("2026-10-01")!.map((p) => p.line), [0, 2, 3]);
     assert.equal(dayParagraphs.has("2026-10-02"), false);
+});
+
+test("filterPeople: by symbol, or days with nothing written", () => {
+    const p = (path: string, line: number, text: string, marker: string) => ({ ...para(path, line, text, marker), marker });
+    const stats = aggregatePeople(
+        [
+            {
+                date: "2026-10-01",
+                path: "a.md",
+                connections: ["[[Dad]]", "[[Mom]]"],
+                paragraphs: [p("a.md", 0, "called [[Dad]]", "🌐"), p("a.md", 1, "bowling with [[Dad]]", "🍻")],
+            },
+            { date: "2026-10-02", path: "b.md", connections: ["[[Dad]]"], paragraphs: [p("b.md", 0, "quiet day", "🌐")] },
+            { date: "2026-10-03", path: "c.md", connections: [], paragraphs: [p("c.md", 0, "arcade with [[Liz]]", "🍻")] },
+        ],
+        resolver
+    );
+    const [dad, mom, liz] = ["Dad", "Mom", "Liz"].map((n) => `note:People/${n}.md`);
+    assert.equal(filterPeople(stats, ""), stats);
+
+    const beer = filterPeople(stats, "🍻");
+    assert.deepEqual([...beer.people.keys()].sort(), [dad, liz].sort());
+    assert.deepEqual(beer.people.get(dad)!.days.get("2026-10-01")!.paragraphs.map((x) => x.line), [1]);
+    assert.equal(beer.people.get(dad)!.lastDate, "2026-10-01");
+    assert.deepEqual([...beer.dayPeople], [["2026-10-01", [dad]], ["2026-10-03", [liz]]]);
+
+    // The main symbol keeps its entries that mention no one.
+    const globe = filterPeople(stats, "🌐");
+    assert.deepEqual([...globe.dayPeople], [["2026-10-01", [dad]], ["2026-10-02", []]]);
+
+    const none = filterPeople(stats, NO_SYMBOL);
+    assert.deepEqual([...none.dayPeople], [["2026-10-01", [mom]], ["2026-10-02", [dad]]]);
+    assert.equal(none.dayParagraphs.size, 0);
+
+    // The original is untouched.
+    assert.equal(stats.people.get(dad)!.days.size, 2);
 });

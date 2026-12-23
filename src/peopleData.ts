@@ -13,11 +13,16 @@ export function inPeopleFolder(plugin: SymbolAtlasPlugin, path: string): boolean
     return !!folder && path.toLowerCase().startsWith(`${folder.toLowerCase()}/`);
 }
 
+// The people symbols from the settings, main one first.
+export function peopleMarkers(plugin: SymbolAtlasPlugin): string[] {
+    return parseMarkers(symbolKey(plugin.settings.peopleMarker));
+}
+
 export function buildPeople(plugin: SymbolAtlasPlugin): PeopleStats {
     const { settings, app } = plugin;
     const { vault, metadataCache } = app;
     const dateOf = journalDater(settings.journalFolder, settings.journalDateFormat);
-    const markers = parseMarkers(symbolKey(settings.peopleMarker));
+    const markers = peopleMarkers(plugin);
     const property = settings.peopleProperty.trim();
 
     const inputs: PeopleNoteInput[] = [];
@@ -29,7 +34,7 @@ export function buildPeople(plugin: SymbolAtlasPlugin): PeopleStats {
         for (const h of note.hits) {
             const i = markerIndex(h.token, markers);
             if (i < 0) continue;
-            paragraphs.push({ path: note.path, line: h.line, token: h.token, text: h.text, needsPerson: i > 0 });
+            paragraphs.push({ path: note.path, line: h.line, token: h.token, text: h.text, marker: markers[i], needsPerson: i > 0 });
         }
         inputs.push({ date, path: note.path, connections: connectionValues(fm?.[property]), paragraphs });
     }
