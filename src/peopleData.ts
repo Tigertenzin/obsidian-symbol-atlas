@@ -3,7 +3,7 @@
 // the people folder. Also finds each person's icon image.
 import { TFile, getAllTags, normalizePath, parseFrontMatterAliases } from "obsidian";
 import type SymbolAtlasPlugin from "../main";
-import { Paragraph, PeopleNoteInput, PeopleResolver, PeopleStats, aggregatePeople, connectionValues, iconPath, personTypes } from "./people";
+import { Paragraph, PeopleNoteInput, PeopleResolver, PeopleStats, aggregatePeople, connectionValues, iconPath, markerIndex, parseMarkers, personTypes } from "./people";
 import { journalDater, symbolKey } from "./stats";
 
 const trimSlashes = (s: string) => s.trim().replace(/^\/+|\/+$/g, "");
@@ -17,7 +17,7 @@ export function buildPeople(plugin: SymbolAtlasPlugin): PeopleStats {
     const { settings, app } = plugin;
     const { vault, metadataCache } = app;
     const dateOf = journalDater(settings.journalFolder, settings.journalDateFormat);
-    const marker = symbolKey(settings.peopleMarker.trim());
+    const markers = parseMarkers(symbolKey(settings.peopleMarker));
     const property = settings.peopleProperty.trim();
 
     const inputs: PeopleNoteInput[] = [];
@@ -25,11 +25,12 @@ export function buildPeople(plugin: SymbolAtlasPlugin): PeopleStats {
         const date = dateOf(note.path);
         if (!date) continue;
         const fm = property ? metadataCache.getCache(note.path)?.frontmatter : undefined;
-        const paragraphs: Paragraph[] = marker
-            ? note.hits
-                  .filter((h) => h.token.startsWith(marker))
-                  .map((h) => ({ path: note.path, line: h.line, token: h.token, text: h.text }))
-            : [];
+        const paragraphs: Paragraph[] = [];
+        for (const h of note.hits) {
+            const i = markerIndex(h.token, markers);
+            if (i < 0) continue;
+            paragraphs.push({ path: note.path, line: h.line, token: h.token, text: h.text, needsPerson: i > 0 });
+        }
         inputs.push({ date, path: note.path, connections: connectionValues(fm?.[property]), paragraphs });
     }
     inputs.sort((a, b) => a.date.localeCompare(b.date) || a.path.localeCompare(b.path));

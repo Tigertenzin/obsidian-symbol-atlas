@@ -62,7 +62,8 @@ There’s also the option to append a predefined string after the symbol, in my 
     explorer: pick someone to see every day with them and the paragraphs
     you wrote about them.
   - People come from a frontmatter list (e.g. `PersonalConnections`) and
-    from links in "people" paragraphs (entries logged with e.g. 🌐).
+    from links in "people" paragraphs (entries logged with symbols you
+    choose, e.g. 🌐).
   - Filter by people notes, plain names, or type (from tags like
     `person/family`). The calendar's hover lists who you saw that day.
 - **Sidebar** for quick inserting
@@ -247,10 +248,12 @@ hides the page, button and command, and keeps your settings.
 - **People folder**: where your people notes are. Plain names match notes
   here by name or alias, and links to these notes in people paragraphs
   count too. Notes linked from the property always count as people.
-- **People paragraph symbol**: entries logged with this symbol (default
-  🌐), or a symbol starting with it like 🌐🆙, are where you write about
-  people. Anyone linked in one counts as connected that day, even if they're
-  not in the property.
+- **People paragraph symbols**: entries logged with these symbols (default
+  🌐), or a symbol starting with one like 🌐🆙, are where you write about
+  people. Separate several with spaces, e.g. `🌐 🍻`. Anyone linked in one
+  counts as connected that day, even if they're not in the property. Put
+  your main people symbol first: entries from the others only show when
+  they mention someone.
 - **Icon property** and **Icon image**: the people note property naming
   their icon (e.g. `pmd_Icon: Breloom`), and where the image is, with
   `{icon}` for the value, e.g.
@@ -323,6 +326,16 @@ only).
 ## Version History
 
 Every version is on the [releases page](https://github.com/Tigertenzin/obsidian-symbol-atlas/releases).
+
+### [v1.8.1](https://github.com/Tigertenzin/obsidian-symbol-atlas/releases/tag/1.8.1): more people symbols
+
+- The People setting for paragraph symbols now takes several, separated by
+  spaces (e.g. `🌐 🍻`), so entries like hanging out show up on the People
+  page too. Your current symbol carries over.
+- Every symbol connects people the same way: anyone linked in an entry
+  counts as connected that day, even if they're not in the property.
+- Put your main people symbol first. Entries from the others only show when
+  they mention someone.
 
 ### [v1.8.0](https://github.com/Tigertenzin/obsidian-symbol-atlas/releases/tag/1.8.0): Daily Journal Atlas
 

@@ -1,6 +1,6 @@
 // People: who you connected with on each journal day, from a frontmatter
 // list (e.g. PersonalConnections) and from links in "people" paragraphs
-// (entries logged with a marker symbol such as 🌐). Pure: everything that
+// (entries logged with marker symbols such as 🌐). Pure: everything that
 // needs the vault is passed in through PeopleResolver.
 
 export interface PersonRef {
@@ -48,7 +48,7 @@ export interface PeopleNoteInput {
     date: string; // the journal date
     path: string; // the journal entry
     connections: string[]; // raw values of the connections property
-    paragraphs: Paragraph[]; // entries logged with the people marker
+    paragraphs: Paragraph[]; // entries logged with a people marker
 }
 
 export interface Paragraph {
@@ -56,6 +56,21 @@ export interface Paragraph {
     line: number;
     token: string; // the marker symbol it was logged with, e.g. 🌐 or 🌐🆙
     text: string;
+    // Logged with an extra marker (not the main one), so it's only a people
+    // paragraph if it mentions someone.
+    needsPerson?: boolean;
+}
+
+// The people symbols setting as a list: "🌐 🍻" or "🌐, 🍻". The first is the
+// main marker.
+export function parseMarkers(value: string): string[] {
+    return [...new Set(value.split(/[\s,]+/).filter(Boolean))];
+}
+
+// Which marker a logged symbol matches (0 is the main one), or -1. A symbol
+// starting with a marker matches it, like 🌐🆙 for 🌐.
+export function markerIndex(token: string, markers: string[]): number {
+    return markers.findIndex((m) => token.startsWith(m));
 }
 
 export interface PeopleResolver {
@@ -89,7 +104,7 @@ export interface Person {
 export interface PeopleStats {
     people: Map<string, Person>;
     dayPeople: Map<string, string[]>; // date -> person keys, in first-seen order
-    dayParagraphs: Map<string, Paragraph[]>; // date -> every people paragraph
+    dayParagraphs: Map<string, Paragraph[]>; // date -> its people paragraphs, minus needsPerson ones that mention no one
 }
 
 // Groups everyone you connected with by person. A day counts for someone
@@ -143,12 +158,6 @@ export function aggregatePeople(notes: PeopleNoteInput[], r: PeopleResolver): Pe
     };
 
     notes.forEach((n, i) => {
-        if (n.paragraphs.length > 0) {
-            const list = dayParagraphs.get(n.date) ?? [];
-            list.push(...n.paragraphs);
-            dayParagraphs.set(n.date, list);
-        }
-
         // Listed people, and the names to look for in this day's text.
         const listedToday: { p: Person; names: string[] }[] = [];
         for (const { ref, path } of resolvedConnections[i]) {
@@ -162,16 +171,23 @@ export function aggregatePeople(notes: PeopleNoteInput[], r: PeopleResolver): Pe
             listedToday.push({ p, names: [...names] });
         }
 
+        const shown: Paragraph[] = [];
         for (const para of n.paragraphs) {
+            let mentioned = false;
             for (const link of linksIn(para.text)) {
                 const path = r.resolve(link.target!, para.path);
                 if (!path || !isPerson(path)) continue;
                 addParagraph(day(person(keyFor(path), r.names(path).name, path), n), para);
+                mentioned = true;
             }
             for (const { p, names } of listedToday) {
-                if (names.some((name) => mentionsName(para.text, name))) addParagraph(day(p, n), para);
+                if (!names.some((name) => mentionsName(para.text, name))) continue;
+                addParagraph(day(p, n), para);
+                mentioned = true;
             }
+            if (mentioned || !para.needsPerson) shown.push(para);
         }
+        if (shown.length > 0) dayParagraphs.set(n.date, [...(dayParagraphs.get(n.date) ?? []), ...shown]);
     });
 
     for (const p of people.values()) {
