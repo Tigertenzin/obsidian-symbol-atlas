@@ -1,6 +1,6 @@
 {
     "name": "symbol-atlas",
-    "version": "1.8.1",
+    "version": "1.8.2",
     "description": "Daily Journal Atlas: a journal system for Obsidian",
     "main": "main.js",
     "scripts": {

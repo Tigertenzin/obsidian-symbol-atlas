@@ -1,7 +1,7 @@
 {
     "id": "symbol-atlas",
     "name": "Daily Journal Atlas",
-    "version": "1.8.1",
+    "version": "1.8.2",
     "minAppVersion": "1.6.6",
     "description": "A journal system for your daily notes: log days with your own symbols, then browse them with a calendar, stats, a symbol explorer, people, and state of mind pages.",
     "author": "You",

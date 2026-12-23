@@ -1,7 +1,7 @@
 import { Component, ItemView, MarkdownRenderer, ViewStateResult, WorkspaceLeaf, setIcon } from "obsidian";
 import type SymbolAtlasPlugin from "../main";
-import { Paragraph, PeopleStats, Person } from "./people";
-import { renderAvatar, typesOf } from "./peopleData";
+import { NO_SYMBOL, Paragraph, PeopleStats, Person, filterPeople } from "./people";
+import { peopleMarkers, renderAvatar, typesOf } from "./peopleData";
 import { WEEKDAYS, dayNumber, formatShortDate, localToday, weekdayIndex } from "./stats";
 import { daysAgo, highlight, openNote, paneFor, settingsLink, symbolForKey } from "./viewUtils";
 
@@ -27,6 +27,7 @@ interface PeopleState {
     layout?: Layout;
     sort?: PeopleSort;
     noteFilter?: NoteFilter;
+    symbol?: string;
 }
 
 // Everyone you connected with, like the symbol explorer: a grid of people
@@ -39,6 +40,7 @@ export class SymbolPeopleView extends ItemView {
     private sort: PeopleSort = "days";
     private noteFilter: NoteFilter = "has";
     private typeFilter = "";
+    private symbolFilter = ""; // a people symbol, NO_SYMBOL, or "" for all
     private layout: Layout = "cards";
     private shown = PAGE_SIZE;
     private entriesRendered = false;
@@ -51,6 +53,7 @@ export class SymbolPeopleView extends ItemView {
     private sortSelect: HTMLSelectElement;
     private typeSelect: HTMLSelectElement;
     private noteButtons: HTMLElement;
+    private symbolButtons: HTMLElement;
     private detailEl: HTMLElement;
     private detailHeadEl: HTMLElement;
     private entryCountEl: HTMLElement;
@@ -81,6 +84,7 @@ export class SymbolPeopleView extends ItemView {
             layout: this.layout,
             sort: this.sort,
             noteFilter: this.noteFilter,
+            symbol: this.symbolFilter,
         };
         return { ...super.getState(), ...state };
     }
@@ -90,6 +94,7 @@ export class SymbolPeopleView extends ItemView {
         if (s.layout === "cards" || s.layout === "icons") this.layout = s.layout;
         if (s.sort && ["days", "recent", "alpha"].includes(s.sort)) this.sort = s.sort;
         if (s.noteFilter && ["has", "none", "all"].includes(s.noteFilter)) this.noteFilter = s.noteFilter;
+        if (typeof s.symbol === "string") this.symbolFilter = s.symbol;
         if (typeof s.person === "string") this.select(s.person, false);
         await super.setState(state, result);
         if (this.sortSelect) this.sortSelect.value = this.sort;
@@ -114,6 +119,12 @@ export class SymbolPeopleView extends ItemView {
         const stats = tools.createDiv({ cls: "clickable-icon", attr: { "aria-label": "Open stats" } });
         setIcon(stats, "bar-chart-3");
         stats.addEventListener("click", () => this.plugin.openStatsPage());
+
+        // Applies to both columns: who's listed, their day counts, and the days.
+        this.symbolButtons = page.createDiv({
+            cls: "symbol-atlas-segmented symbol-atlas-people-symbols",
+            attr: { role: "group", "aria-label": "Filter by symbol" },
+        });
 
         const body = page.createDiv({ cls: "symbol-atlas-explorer-body" });
 
@@ -216,6 +227,7 @@ export class SymbolPeopleView extends ItemView {
             this.select("", false);
         }
         this.renderStatus();
+        this.renderSymbols();
         this.renderTypes();
         this.renderGrid();
         if (this.plugin.index.building && this.entriesRendered) return;
@@ -244,6 +256,11 @@ export class SymbolPeopleView extends ItemView {
         return this.plugin.getPeople().people.get(key);
     }
 
+    // Everyone, narrowed to the symbol filter.
+    private filtered(): PeopleStats {
+        return filterPeople(this.plugin.getPeople(), this.symbolFilter);
+    }
+
     private syncNoteButtons() {
         this.noteButtons?.querySelectorAll("button").forEach((b) => b.toggleClass("is-active", b.dataset.filter === this.noteFilter));
     }
@@ -270,6 +287,39 @@ export class SymbolPeopleView extends ItemView {
         );
     }
 
+    private renderSymbols() {
+        const el = this.symbolButtons;
+        const markers = peopleMarkers(this.plugin);
+        if (this.symbolFilter !== NO_SYMBOL && !markers.includes(this.symbolFilter)) this.symbolFilter = "";
+        if (markers.length === 0) this.symbolFilter = "";
+        const options: [string, string, string][] = [
+            ["", "All", "Every day with someone"],
+            ...markers.map((m): [string, string, string] => {
+                const s = symbolForKey(this.plugin, m);
+                return [m, s?.emoji ?? m, `Only entries logged with ${s?.name ?? m}`];
+            }),
+            [NO_SYMBOL, "No symbol", `Only in ${this.plugin.settings.peopleProperty}, with nothing written about them`],
+        ];
+        el.empty();
+        el.toggle(markers.length > 0);
+        for (const [value, label, tip] of options) {
+            const active = value === this.symbolFilter;
+            const btn = el.createEl("button", { text: label, attr: { "aria-label": tip, "aria-pressed": String(active) } });
+            btn.toggleClass("is-active", active);
+            btn.addEventListener("click", () => {
+                this.symbolFilter = value;
+                this.shown = PAGE_SIZE;
+                el.querySelectorAll("button").forEach((b) => {
+                    b.toggleClass("is-active", b === btn);
+                    b.setAttribute("aria-pressed", String(b === btn));
+                });
+                this.renderGrid();
+                this.renderEntries();
+                this.app.workspace.requestSaveLayout();
+            });
+        }
+    }
+
     private renderTypes() {
         const types = new Set<string>();
         for (const p of this.plugin.getPeople().people.values()) for (const t of typesOf(this.plugin, p.path)) types.add(t);
@@ -288,7 +338,7 @@ export class SymbolPeopleView extends ItemView {
         setIcon(this.layoutToggle, this.layout === "cards" ? "layout-grid" : "layout-list");
         this.layoutToggle.setAttribute("aria-label", this.layout === "cards" ? "Show icons only" : "Show cards");
 
-        const { people } = this.plugin.getPeople();
+        const { people } = this.filtered();
         const q = this.personQuery.trim().toLowerCase();
         let items = [...people.values()].map((p) => ({ p, types: typesOf(this.plugin, p.path) }));
         if (this.noteFilter === "has") items = items.filter(({ p }) => p.path);
@@ -304,7 +354,7 @@ export class SymbolPeopleView extends ItemView {
         if (items.length === 0) {
             el.className = "";
             const box = el.createDiv({ cls: "symbol-atlas-empty" });
-            if (people.size > 0) box.setText("No people match.");
+            if (people.size > 0 || this.symbolFilter) box.setText("No people match.");
             else if (!this.plugin.index.ready) box.setText("Indexing notes…");
             else {
                 box.appendText(`No one found in "${this.plugin.settings.peopleProperty}" or in people paragraphs yet. `);
@@ -364,7 +414,7 @@ export class SymbolPeopleView extends ItemView {
 
     private renderEntries(): Promise<unknown> {
         this.entriesRendered = true;
-        const data = this.plugin.getPeople();
+        const data = this.filtered();
         const today = localToday();
         this.renderDetailHead(data, today);
 
@@ -394,7 +444,7 @@ export class SymbolPeopleView extends ItemView {
         if (groups.length === 0) {
             el.createDiv({
                 cls: "symbol-atlas-empty",
-                text: q ? "Nothing matches." : this.plugin.index.ready ? "No days yet." : "Indexing notes…",
+                text: q || (this.symbolFilter && this.plugin.index.ready) ? "Nothing matches." : this.plugin.index.ready ? "No days yet." : "Indexing notes…",
             });
             return Promise.resolve();
         }
@@ -415,7 +465,8 @@ export class SymbolPeopleView extends ItemView {
     private renderDetailHead(data: PeopleStats, today: string) {
         const el = this.detailHeadEl;
         el.empty();
-        const p = this.selected ? data.people.get(this.selected) : undefined;
+        // Someone with no days under the symbol filter still gets their heading.
+        const p = this.selected ? this.person(this.selected) : undefined;
         const title = el.createDiv({ cls: "symbol-atlas-detail-title" });
         if (!p) {
             const text = title.createDiv({ cls: "symbol-atlas-text" });
@@ -443,11 +494,13 @@ export class SymbolPeopleView extends ItemView {
         setIcon(close, "x");
         close.addEventListener("click", () => this.select(""));
 
-        const facts = [`${p.days.size.toLocaleString()} ${p.days.size === 1 ? "day" : "days"}`];
-        if (p.firstDate) facts.push(`since ${formatShortDate(p.firstDate, today)}`);
-        if (p.lastDate) facts.push(`last ${daysAgo(p.lastDate, today)}`);
-        const written = [...p.days.values()].filter((d) => d.paragraphs.length > 0).length;
-        if (written > 0) facts.push(`written about on ${written}`);
+        const shown = data.people.get(p.key);
+        const n = shown?.days.size ?? 0;
+        const facts = [`${n.toLocaleString()} ${n === 1 ? "day" : "days"}`];
+        if (shown?.firstDate) facts.push(`since ${formatShortDate(shown.firstDate, today)}`);
+        if (shown?.lastDate) facts.push(`last ${daysAgo(shown.lastDate, today)}`);
+        const written = [...(shown?.days.values() ?? [])].filter((d) => d.paragraphs.length > 0).length;
+        if (written > 0 && !this.symbolFilter) facts.push(`written about on ${written}`);
         el.createDiv({ cls: "symbol-atlas-meta", text: facts.join(" · ") });
     }
 

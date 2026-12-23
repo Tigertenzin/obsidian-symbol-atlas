@@ -271,6 +271,11 @@ by link, or by name when they're in that day's property ("called mom" for a
 listed `[[Mom]]`). With no one picked, each day lists who you were with and
 all its people paragraphs. Search looks through what you wrote.
 
+The buttons at the top filter the whole page by symbol: pick one of your
+people symbols to see only the people and days logged with it, or **No
+symbol** for days someone is in the property but you didn't write about them.
+Day counts follow the filter, so you can see who you hang out with most.
+
 ## Mental
 
 A page for your state of mind, from a frontmatter list of moods on each
@@ -326,6 +331,16 @@ only).
 ## Version History
 
 Every version is on the [releases page](https://github.com/Tigertenzin/obsidian-symbol-atlas/releases).
+
+### [v1.8.2](https://github.com/Tigertenzin/obsidian-symbol-atlas/releases/tag/1.8.2): filter people by symbol
+
+- The People page has a symbol filter: buttons at the top for each of your
+  people symbols, plus **No symbol** for days someone is in the property but
+  you didn't write about them.
+- It filters the whole page. The people, their day counts, sorting and the
+  days all follow it, so you can see who you hang out with most.
+- A longer symbol like 🌐🆙 can now be listed as a people symbol of its own
+  alongside 🌐.
 
 ### [v1.8.1](https://github.com/Tigertenzin/obsidian-symbol-atlas/releases/tag/1.8.1): more people symbols
 

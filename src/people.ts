@@ -56,6 +56,7 @@ export interface Paragraph {
     line: number;
     token: string; // the marker symbol it was logged with, e.g. 🌐 or 🌐🆙
     text: string;
+    marker?: string; // the people symbol it matched, e.g. 🌐 for 🌐🆙
     // Logged with an extra marker (not the main one), so it's only a people
     // paragraph if it mentions someone.
     needsPerson?: boolean;
@@ -68,9 +69,14 @@ export function parseMarkers(value: string): string[] {
 }
 
 // Which marker a logged symbol matches (0 is the main one), or -1. A symbol
-// starting with a marker matches it, like 🌐🆙 for 🌐.
+// starting with a marker matches it, like 🌐🆙 for 🌐; the longest match wins,
+// so 🌐🆙 can also be a marker of its own.
 export function markerIndex(token: string, markers: string[]): number {
-    return markers.findIndex((m) => token.startsWith(m));
+    let best = -1;
+    markers.forEach((m, i) => {
+        if (token.startsWith(m) && (best < 0 || m.length > markers[best].length)) best = i;
+    });
+    return best;
 }
 
 export interface PeopleResolver {
@@ -192,6 +198,39 @@ export function aggregatePeople(notes: PeopleNoteInput[], r: PeopleResolver): Pe
 
     for (const p of people.values()) {
         for (const d of p.days.values()) d.paragraphs.sort((a, b) => a.path.localeCompare(b.path) || a.line - b.line);
+    }
+    return { people, dayPeople, dayParagraphs };
+}
+
+// Days someone was listed but nothing was written about them.
+export const NO_SYMBOL = "none";
+
+// Only the occurrences logged with one marker, or (NO_SYMBOL) only the ones
+// with no paragraph. People left with no days are dropped; "" keeps everything.
+export function filterPeople(stats: PeopleStats, symbol: string): PeopleStats {
+    if (!symbol) return stats;
+    const people = new Map<string, Person>();
+    const dayPeople = new Map<string, string[]>();
+    const dayParagraphs = new Map<string, Paragraph[]>();
+    const matching = (paras: Paragraph[]) => paras.filter((p) => p.marker === symbol);
+
+    for (const p of stats.people.values()) {
+        const days = new Map<string, PersonDay>();
+        for (const [date, d] of p.days) {
+            const paragraphs = matching(d.paragraphs);
+            const keep = symbol === NO_SYMBOL ? d.paragraphs.length === 0 : paragraphs.length > 0;
+            if (keep) days.set(date, { ...d, paragraphs });
+        }
+        if (days.size === 0) continue;
+        const dates = [...days.keys()].sort();
+        people.set(p.key, { ...p, days, firstDate: dates[0], lastDate: dates[dates.length - 1] });
+    }
+    for (const [date, keys] of stats.dayPeople) {
+        const kept = keys.filter((k) => people.get(k)?.days.has(date));
+        const paragraphs = matching(stats.dayParagraphs.get(date) ?? []);
+        if (paragraphs.length > 0) dayParagraphs.set(date, paragraphs);
+        // A paragraph that mentions no one still shows on its day.
+        if (kept.length > 0 || paragraphs.length > 0) dayPeople.set(date, kept);
     }
     return { people, dayPeople, dayParagraphs };
 }

@@ -1181,6 +1181,11 @@
     text-align: center;
 }
 
+.symbol-atlas-people-symbols {
+    flex-wrap: wrap;
+    max-width: 100%;
+}
+
 .symbol-atlas-people-filters {
     display: flex;
     flex-wrap: wrap;
